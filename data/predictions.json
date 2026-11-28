@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-27T16:34:48+00:00",
+  "generated_at": "2026-11-28T15:27:34+00:00",
   "model_version": "epl-20261113-1478e7d5",
   "model_type": "ensemble:random_forest+lgbm_regularised+lgbm_deep+lgbm_shallow",
   "mode": "upcoming",
@@ -43,7 +43,7 @@
       "mode": "upcoming",
       "model_version": "epl-20261113-1478e7d5",
       "model_variant": "full",
-      "predicted_at": "2026-11-27T16:34:48+00:00",
+      "predicted_at": "2026-11-28T15:27:34+00:00",
       "has_odds": true,
       "market": {
         "home": 0.38753576426715547,
@@ -107,7 +107,7 @@
       "mode": "upcoming",
       "model_version": "epl-20261113-1478e7d5",
       "model_variant": "full",
-      "predicted_at": "2026-11-27T16:34:48+00:00",
+      "predicted_at": "2026-11-28T15:27:34+00:00",
       "has_odds": true,
       "market": {
         "home": 0.6414603373002231,
@@ -171,7 +171,7 @@
       "mode": "upcoming",
       "model_version": "epl-20261113-1478e7d5",
       "model_variant": "full",
-      "predicted_at": "2026-11-27T16:34:48+00:00",
+      "predicted_at": "2026-11-28T15:27:34+00:00",
       "has_odds": true,
       "market": {
         "home": 0.45085540464786733,
@@ -235,7 +235,7 @@
       "mode": "upcoming",
       "model_version": "epl-20261113-1478e7d5",
       "model_variant": "full",
-      "predicted_at": "2026-11-27T16:34:48+00:00",
+      "predicted_at": "2026-11-28T15:27:34+00:00",
       "has_odds": true,
       "market": {
         "home": 0.26484264184112416,
@@ -284,12 +284,12 @@
       "away_display": "Liverpool",
       "home_short": "EVE",
       "away_short": "LIV",
-      "prob_home": 0.1970264013284683,
-      "prob_draw": 0.23424838957432145,
+      "prob_home": 0.19702640132846824,
+      "prob_draw": 0.2342483895743214,
       "prob_away": 0.5687252090972102,
       "probabilities": {
-        "home": 0.1970264013284683,
-        "draw": 0.23424838957432145,
+        "home": 0.19702640132846824,
+        "draw": 0.2342483895743214,
         "away": 0.5687252090972102
       },
       "predicted": "A",
@@ -299,7 +299,7 @@
       "mode": "upcoming",
       "model_version": "epl-20261113-1478e7d5",
       "model_variant": "full",
-      "predicted_at": "2026-11-27T16:34:48+00:00",
+      "predicted_at": "2026-11-28T15:27:34+00:00",
       "has_odds": true,
       "market": {
         "home": 0.21591808393946108,
@@ -363,7 +363,7 @@
       "mode": "upcoming",
       "model_version": "epl-20261113-1478e7d5",
       "model_variant": "full",
-      "predicted_at": "2026-11-27T16:34:48+00:00",
+      "predicted_at": "2026-11-28T15:27:34+00:00",
       "has_odds": true,
       "market": {
         "home": 0.6064865921988739,
@@ -427,7 +427,7 @@
       "mode": "upcoming",
       "model_version": "epl-20261113-1478e7d5",
       "model_variant": "full",
-      "predicted_at": "2026-11-27T16:34:48+00:00",
+      "predicted_at": "2026-11-28T15:27:34+00:00",
       "has_odds": true,
       "market": {
         "home": 0.5046384688631154,
@@ -491,7 +491,7 @@
       "mode": "upcoming",
       "model_version": "epl-20261113-1478e7d5",
       "model_variant": "full",
-      "predicted_at": "2026-11-27T16:34:48+00:00",
+      "predicted_at": "2026-11-28T15:27:34+00:00",
       "has_odds": true,
       "market": {
         "home": 0.3438052628191336,
@@ -555,7 +555,7 @@
       "mode": "upcoming",
       "model_version": "epl-20261113-1478e7d5",
       "model_variant": "full",
-      "predicted_at": "2026-11-27T16:34:48+00:00",
+      "predicted_at": "2026-11-28T15:27:34+00:00",
       "has_odds": true,
       "market": {
         "home": 0.26044934535540837,
@@ -619,7 +619,7 @@
       "mode": "upcoming",
       "model_version": "epl-20261113-1478e7d5",
       "model_variant": "full",
-      "predicted_at": "2026-11-27T16:34:48+00:00",
+      "predicted_at": "2026-11-28T15:27:34+00:00",
       "has_odds": true,
       "market": {
         "home": 0.4798673526766525,
