@@ -7,7 +7,16 @@ same shape, same rounding rule, same ordering conventions, same formulas.
 """
 from __future__ import annotations
 
+import pytest
+
+import data as data_module
 from data import CLUB, LOGOS, DATA
+
+
+@pytest.fixture(autouse=True, scope="module")
+def _ensure_data():
+    data_module.refresh(ttl_seconds=0.0)
+    yield
 
 PROTO_CLUB_KEYS = {"ARS", "BHA", "MCI", "LIV", "CHE", "EVE", "BOU", "BRE",
                    "LEE", "AVL", "TOT", "NEW", "HUL", "IPS", "FUL", "NFO",
@@ -24,6 +33,8 @@ def test_data_has_the_prototype_shape():
 
 def test_every_fixture_chance_sums_to_100():
     for fixture in DATA["fixtures"]:
+        if fixture.get("predictionPending") or not fixture.get("chances"):
+            continue
         total = sum(fixture["chances"].values())
         assert total == 100, f"{fixture['id']}: {fixture['chances']} = {total}"
 
@@ -31,6 +42,11 @@ def test_every_fixture_chance_sums_to_100():
 def test_fixture_picks_are_valid_and_consistent():
     valid = {"home", "draw", "away"}
     for fixture in DATA["fixtures"]:
+        if fixture.get("predictionPending") or not fixture.get("chances"):
+            assert fixture.get("predictionPending") is True
+            assert fixture.get("pick") is None
+            assert fixture.get("chances") is None
+            continue
         assert fixture["pick"] in valid
         chances = fixture["chances"]
         best = max(chances, key=chances.get)

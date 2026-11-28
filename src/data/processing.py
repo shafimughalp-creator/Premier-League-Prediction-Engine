@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 import re
 from datetime import datetime, timezone
 
@@ -169,11 +170,21 @@ def _parse_dates(series: pd.Series) -> pd.Series:
         return pd.to_datetime(series, dayfirst=True, errors="coerce")
 
 
-def load_matches(refresh: bool = False, force: bool = False) -> pd.DataFrame:
-    """Load, clean and cache all historical matches."""
-    acquisition.ensure_cache()
+def load_matches(
+    refresh: bool = False,
+    force: bool = False,
+    allow_external_acquisition: bool = True,
+) -> pd.DataFrame:
+    """Load, clean and cache all historical matches.
+
+    In no-acquisition modes (verified-handoff production execution), this must not
+    trigger external downloads/refreshes or mutate acquisition-owned raw caches.
+    """
+    if not allow_external_acquisition and refresh:
+        raise RuntimeError("external_acquisition_disallowed_in_verified_handoff_mode")
+    acquisition.ensure_cache(allow_external_acquisition=allow_external_acquisition)
     if refresh:
-        acquisition.refresh(force=force)
+        acquisition.refresh(force=force, allow_external_acquisition=allow_external_acquisition)
 
     frames = []
     for code in config.SEASONS:
@@ -185,7 +196,9 @@ def load_matches(refresh: bool = False, force: bool = False) -> pd.DataFrame:
         raw["season_code"] = code
         frames.append(raw)
     if not frames:
-        raise RuntimeError("No season files available; run acquisition.refresh(force=True)")
+        if allow_external_acquisition:
+            raise RuntimeError("No season files available; run acquisition.refresh(force=True)")
+        raise RuntimeError("required_local_season_data_unavailable_in_verified_handoff_mode")
 
     df = pd.concat(frames, ignore_index=True)
     df = df.copy()  # consolidate blocks before column-wise assignment
@@ -256,11 +269,20 @@ def load_fixtures(refresh: bool = False, matches: pd.DataFrame | None = None) ->
     never triggers a network call. ``refresh=True`` forces a live
     synchronisation first; a missing store is bootstrapped from the cached
     provider payloads.
+
+    In production handoff-gated contexts (``EPL_REQUIRE_VERIFIED_FIXTURE_HANDOFF=1``),
+    implicit sync/bootstrap is disabled to prevent bypassing verified handoff
+    enforcement; the fixture store must already exist and be verified upstream.
     """
     from src.data import fixture_sync
 
     matches = matches if matches is not None else load_processed()
+    gated = os.environ.get("EPL_REQUIRE_VERIFIED_FIXTURE_HANDOFF") == "1"
     if refresh or fixture_sync.load_store() is None:
+        if gated:
+            raise RuntimeError(
+                "fixture_store_missing_or_refresh_disallowed_in_verified_handoff_mode"
+            )
         fixture_sync.sync_fixtures(fetch=refresh, matches=matches)
     return fixture_sync.upcoming(matches=matches)
 

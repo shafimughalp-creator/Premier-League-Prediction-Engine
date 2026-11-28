@@ -29,6 +29,7 @@ def stores(tmp_path, monkeypatch):
         "FRESHNESS_JSON": tmp_path / "freshness.json",
         "MATCHES_CSV": tmp_path / "matches.csv",
         "SYNC_STATE_JSON": tmp_path / "sync_state.json",
+        "FIXTURES_CSV": tmp_path / "upcoming.csv",
         "PIPELINE_STATE_JSON": tmp_path / "pipeline_state.json",
         "SNAPSHOTS_JSON": tmp_path / "snapshots.json",
     }
@@ -38,9 +39,20 @@ def stores(tmp_path, monkeypatch):
     monkeypatch.setattr(data_module, "_STORES", tuple(paths.values()))
     # Default authoritative stores (empty) so freshness derivation is isolated
     # and only overrides stored freshness when explicitly provided by a test.
-    paths["SYNC_STATE_JSON"].write_text("{}", encoding="utf-8")
+    # Shape matches data._fixture_rows_authoritative expectations.
+    sync_ok = {"ok": True, "status": "ok", "finished_at": "2099-01-01T00:00:00+00:00"}
+    paths["SYNC_STATE_JSON"].write_text(json.dumps({"ok": True, "failed": False, "partial": False, "status": "ok", "finished_at": "2099-01-01T00:00:00+00:00", "last_run": sync_ok}), encoding="utf-8")
     paths["PIPELINE_STATE_JSON"].write_text("{}", encoding="utf-8")
     paths["SNAPSHOTS_JSON"].write_text("{}", encoding="utf-8")
+    monkeypatch.setenv("EPL_FIXTURE_MAX_AGE_HOURS", "999999")
+    # Tests use fixed historical fixture dates; pin "now" so upcoming() selects them.
+    import pandas as pd
+    from src.data import fixture_sync
+    _real_upcoming = fixture_sync.upcoming
+    def _upcoming_pinned(*args, **kwargs):
+        kwargs.setdefault("now_london", pd.Timestamp("2026-11-20 12:00:00"))
+        return _real_upcoming(*args, **kwargs)
+    monkeypatch.setattr(fixture_sync, "upcoming", _upcoming_pinned)
     data_module._last_fingerprint = None
     data_module._last_built_at = 0.0
     data_module.DATA.clear()
@@ -51,7 +63,20 @@ def stores(tmp_path, monkeypatch):
 
 
 def _build():
-    """Rebuild DATA from the mocked stores and return it."""
+    """Rebuild DATA from the mocked stores and return it.
+
+    Compatibility: if predictions exist but no fixture store rows, seed a minimal
+    authoritative upcoming.csv so tests exercise the current store-authoritative
+    architecture.
+    """
+    pred_path = data_module.PREDICTIONS_JSON
+    fix_path = data_module.FIXTURES_CSV
+    try:
+        preds = json.loads(pred_path.read_text(encoding="utf-8")).get("fixtures", []) if pred_path.exists() else []
+    except Exception:
+        preds = []
+    # No auto-seeding: tests must create authoritative fixture store explicitly.
+    # Prediction-only fallback is not allowed by Phase 3 fail-closed architecture.
     data_module.refresh(ttl_seconds=0.0)
     return data_module.DATA
 
@@ -112,6 +137,10 @@ def test_latest_fixtures_come_from_predictions(stores):
         _prediction("2627:Arsenal:Chelsea", "Arsenal", "Chelsea"),
         _prediction("2627:Hull:Everton", "Hull", "Everton", date="2026-11-22"),
     ]})
+    _write_fixture_store(data_module.FIXTURES_CSV, [
+        {"fixture_id":"2627:Arsenal:Chelsea","season_code":"2627","season":"2026/27","matchweek":11,"date":"2026-11-21","time":"15:00","timezone":"Europe/London","home_team":"Arsenal","away_team":"Chelsea","status":"scheduled","source":"test","match_id":"2026-11-21_Arsenal_Chelsea"},
+        {"fixture_id":"2627:Hull:Everton","season_code":"2627","season":"2026/27","matchweek":11,"date":"2026-11-22","time":"15:00","timezone":"Europe/London","home_team":"Hull","away_team":"Everton","status":"scheduled","source":"test","match_id":"2026-11-22_Hull_Everton"},
+    ])
     fresh = _build()
     assert [f["home"] for f in fresh["fixtures"]] == ["Arsenal", "Hull"]
     assert fresh["fixtures"][0]["id"] == "2026-11-21_Arsenal_Chelsea"
@@ -124,6 +153,9 @@ def test_chances_are_production_outputs_summing_to_100(stores):
                     ph=0.4895351540432115, pd_=0.2742383809557038,
                     pa=0.2362264650010846),
     ]})
+    _write_fixture_store(data_module.FIXTURES_CSV, [
+        {"fixture_id":"2627:Arsenal:Chelsea","season_code":"2627","season":"2026/27","matchweek":11,"date":"2026-11-21","time":"15:00","timezone":"Europe/London","home_team":"Arsenal","away_team":"Chelsea","status":"scheduled","source":"test","match_id":"2026-11-21_Arsenal_Chelsea"},
+    ])
     chances = _build()["fixtures"][0]["chances"]
     # The approved prototype's rounding for these exact production values.
     assert (chances["home"], chances["draw"], chances["away"]) == (49, 27, 24)
@@ -137,6 +169,10 @@ def test_pick_follows_the_argmax_rule(stores):
         _prediction("2627:Arsenal:Chelsea", "Arsenal", "Chelsea",
                     ph=0.25, pd_=0.5, pa=0.25, predicted="D"),
     ]})
+    _write_fixture_store(data_module.FIXTURES_CSV, [
+        {"fixture_id":"2627:Hull:Everton","season_code":"2627","season":"2026/27","matchweek":11,"date":"2026-11-21","time":"15:00","timezone":"Europe/London","home_team":"Hull","away_team":"Everton","status":"scheduled","source":"test","match_id":"2026-11-21_Hull_Everton"},
+        {"fixture_id":"2627:Arsenal:Chelsea","season_code":"2627","season":"2026/27","matchweek":11,"date":"2026-11-21","time":"15:00","timezone":"Europe/London","home_team":"Arsenal","away_team":"Chelsea","status":"scheduled","source":"test","match_id":"2026-11-21_Arsenal_Chelsea"},
+    ])
     picks = {f["home"]: f["pick"] for f in _build()["fixtures"]}
     assert picks["Hull"] == "away" and picks["Arsenal"] == "draw"
 
@@ -235,6 +271,9 @@ def test_matchweek_selection_shows_requested_week(stores):
 def test_refresh_rebuilds_when_a_store_changes(stores):
     _write(data_module.PREDICTIONS_JSON, {"fixtures": [
         _prediction("2627:Arsenal:Chelsea", "Arsenal", "Chelsea")]})
+    _write_fixture_store(data_module.FIXTURES_CSV, [
+        {"fixture_id":"2627:Arsenal:Chelsea","season_code":"2627","season":"2026/27","matchweek":11,"date":"2026-11-21","time":"15:00","timezone":"Europe/London","home_team":"Arsenal","away_team":"Chelsea","status":"scheduled","source":"test","match_id":"2026-11-21_Arsenal_Chelsea"},
+    ])
     _build()
     assert len(data_module.DATA["fixtures"]) == 1
 
@@ -242,6 +281,10 @@ def test_refresh_rebuilds_when_a_store_changes(stores):
     _write(data_module.PREDICTIONS_JSON, {"fixtures": [
         _prediction("2627:Arsenal:Chelsea", "Arsenal", "Chelsea"),
         _prediction("2627:Hull:Everton", "Hull", "Everton")]})
+    _write_fixture_store(data_module.FIXTURES_CSV, [
+        {"fixture_id":"2627:Arsenal:Chelsea","season_code":"2627","season":"2026/27","matchweek":11,"date":"2026-11-21","time":"15:00","timezone":"Europe/London","home_team":"Arsenal","away_team":"Chelsea","status":"scheduled","source":"test","match_id":"2026-11-21_Arsenal_Chelsea"},
+        {"fixture_id":"2627:Hull:Everton","season_code":"2627","season":"2026/27","matchweek":11,"date":"2026-11-21","time":"15:00","timezone":"Europe/London","home_team":"Hull","away_team":"Everton","status":"scheduled","source":"test","match_id":"2026-11-21_Hull_Everton"},
+    ])
     data_module.refresh(ttl_seconds=0.0)
     assert len(data_module.DATA["fixtures"]) == 2
     assert render.DATA["fixtures"][1]["home"] == "Hull", \
@@ -262,6 +305,9 @@ def test_refresh_skips_rebuild_when_nothing_changed(stores):
 def test_meta_and_full_match_prototype_conventions(stores):
     _write(data_module.PREDICTIONS_JSON, {"fixtures": [
         _prediction("2627:Arsenal:Chelsea", "Arsenal", "Chelsea")]})
+    _write_fixture_store(data_module.FIXTURES_CSV, [
+        {"fixture_id":"2627:Arsenal:Chelsea","season_code":"2627","season":"2026/27","matchweek":11,"date":"2026-11-21","time":"15:00","timezone":"Europe/London","home_team":"Arsenal","away_team":"Chelsea","status":"scheduled","source":"test","match_id":"2026-11-21_Arsenal_Chelsea"},
+    ])
     fresh = _build()
     assert fresh["meta"]["season"] == "2026/27"
     assert fresh["meta"]["dateLong"] == "Saturday, 21 November 2026"
@@ -306,6 +352,10 @@ def test_meta_reports_last_completed_and_next_matchweek_separately(stores):
         _prediction("2627:Hull:Everton", "Hull", "Everton", date="2026-11-22",
                     matchweek=11),
     ]})
+    _write_fixture_store(data_module.FIXTURES_CSV, [
+        {"fixture_id":"2627:Arsenal:Chelsea","season_code":"2627","season":"2026/27","matchweek":11,"date":"2026-11-21","time":"15:00","timezone":"Europe/London","home_team":"Arsenal","away_team":"Chelsea","status":"scheduled","source":"test","match_id":"2026-11-21_Arsenal_Chelsea"},
+        {"fixture_id":"2627:Hull:Everton","season_code":"2627","season":"2026/27","matchweek":11,"date":"2026-11-22","time":"15:00","timezone":"Europe/London","home_team":"Hull","away_team":"Everton","status":"scheduled","source":"test","match_id":"2026-11-22_Hull_Everton"},
+    ])
     _write(data_module.MATCHWEEKS_JSON, {"seasons": {"2627": {
         "matchweeks": {
             # MW10 fully completed.
@@ -353,3 +403,363 @@ def test_results_page_reports_confirmed_cancellations(stores):
     # A week without cancellations shows no cancelled entry at all.
     html, _ = render.shell("results", mw=12)
     assert "Cancelled" not in html
+
+
+# --------------------------------------------------------------------------
+# Synchronized fixture store merge (root dashboard)
+# --------------------------------------------------------------------------
+def _write_fixture_store(path, rows):
+    import pandas as pd
+    cols = [
+        "fixture_id","season_code","season","matchweek","round","date","time","timezone",
+        "home_team","away_team","status","source","match_id"
+    ]
+    frame = pd.DataFrame(rows)
+    for c in cols:
+        if c not in frame.columns:
+            frame[c] = None
+    frame[cols].to_csv(path, index=False)
+
+
+def test_fixture_with_prediction_displays_both(stores):
+    _write(data_module.PREDICTIONS_JSON, {"fixtures": [
+        _prediction("2627:Arsenal:Chelsea", "Arsenal", "Chelsea"),
+    ]})
+    _write_fixture_store(data_module.FIXTURES_CSV, [{
+        "fixture_id": "2627:Arsenal:Chelsea", "season_code": "2627", "season": "2026/27",
+        "matchweek": 11, "date": "2026-11-21", "time": "15:00", "timezone": "Europe/London",
+        "home_team": "Arsenal", "away_team": "Chelsea", "status": "scheduled",
+        "source": "test", "match_id": "2026-11-21_Arsenal_Chelsea",
+    }])
+    fresh = _build()
+    assert len(fresh["fixtures"]) == 1
+    f = fresh["fixtures"][0]
+    assert f["home"] == "Arsenal"
+    assert f["predictionPending"] is False
+    assert f["chances"] is not None
+    assert sum(f["chances"].values()) == 100
+    assert f["pick"] in {"home", "draw", "away"}
+
+
+def test_new_synchronized_fixture_without_prediction_is_pending(stores):
+    _write(data_module.PREDICTIONS_JSON, {"fixtures": [
+        _prediction("2627:Arsenal:Chelsea", "Arsenal", "Chelsea"),
+    ]})
+    _write_fixture_store(data_module.FIXTURES_CSV, [
+        {
+            "fixture_id": "2627:Arsenal:Chelsea", "season_code": "2627", "season": "2026/27",
+            "matchweek": 11, "date": "2026-11-21", "time": "15:00", "timezone": "Europe/London",
+            "home_team": "Arsenal", "away_team": "Chelsea", "status": "scheduled",
+            "source": "test", "match_id": "2026-11-21_Arsenal_Chelsea",
+        },
+        {
+            "fixture_id": "2627:Hull:Everton", "season_code": "2627", "season": "2026/27",
+            "matchweek": 11, "date": "2026-11-22", "time": "15:00", "timezone": "Europe/London",
+            "home_team": "Hull", "away_team": "Everton", "status": "scheduled",
+            "source": "test", "match_id": "2026-11-22_Hull_Everton",
+        },
+    ])
+    fresh = _build()
+    assert len(fresh["fixtures"]) == 2
+    by_id = {f["fixtureId"]: f for f in fresh["fixtures"]}
+    assert by_id["2627:Hull:Everton"]["predictionPending"] is True
+    assert by_id["2627:Hull:Everton"]["chances"] is None
+    assert by_id["2627:Hull:Everton"]["pick"] is None
+    assert by_id["2627:Hull:Everton"]["modelVersion"] is None
+    html, _ = render.shell("week")  # must not crash when prediction missing
+    assert "Hull" in html
+    assert "Everton" in html
+    assert "Prediction pending" not in html  # D6: no new pending message/badge
+
+
+def test_missing_prediction_does_not_fabricate_probabilities_or_pick(stores):
+    _write(data_module.PREDICTIONS_JSON, {"fixtures": []})
+    _write_fixture_store(data_module.FIXTURES_CSV, [{
+        "fixture_id": "2627:Arsenal:Chelsea", "season_code": "2627", "season": "2026/27",
+        "matchweek": 11, "date": "2026-11-21", "time": "", "timezone": "Europe/London",
+        "home_team": "Arsenal", "away_team": "Chelsea", "status": "scheduled",
+        "source": "test", "match_id": "2026-11-21_Arsenal_Chelsea",
+    }])
+    fresh = _build()
+    f = fresh["fixtures"][0]
+    assert f["predictionPending"] is True
+    assert f["chances"] is None
+    assert f["pick"] is None
+    assert f["modelVersion"] is None
+    assert f["time"] == "TBC"  # no 15:00 fabrication
+    html, _ = render.shell("week")  # must not crash when prediction missing
+    assert "Prediction pending" not in html  # D6: no new pending message/badge
+    assert "49%" not in html  # no fabricated chance
+    assert "Arsenal" in html and "Chelsea" in html
+
+
+def test_no_duplicate_fixture_cards_when_store_and_predictions_overlap(stores):
+    _write(data_module.PREDICTIONS_JSON, {"fixtures": [
+        _prediction("2627:Arsenal:Chelsea", "Arsenal", "Chelsea"),
+    ]})
+    _write_fixture_store(data_module.FIXTURES_CSV, [{
+        "fixture_id": "2627:Arsenal:Chelsea", "season_code": "2627", "season": "2026/27",
+        "matchweek": 11, "date": "2026-11-21", "time": "15:00", "timezone": "Europe/London",
+        "home_team": "Arsenal", "away_team": "Chelsea", "status": "scheduled",
+        "source": "test", "match_id": "2026-11-21_Arsenal_Chelsea",
+    }])
+    fresh = _build()
+    ids = [f["fixtureId"] for f in fresh["fixtures"]]
+    assert ids.count("2627:Arsenal:Chelsea") == 1
+
+
+def test_fixture_store_fingerprint_triggers_refresh(stores):
+    _write(data_module.PREDICTIONS_JSON, {"fixtures": []})
+    _write_fixture_store(data_module.FIXTURES_CSV, [{
+        "fixture_id": "2627:Arsenal:Chelsea", "season_code": "2627", "season": "2026/27",
+        "matchweek": 11, "date": "2026-11-21", "time": "15:00", "timezone": "Europe/London",
+        "home_team": "Arsenal", "away_team": "Chelsea", "status": "scheduled",
+        "source": "test", "match_id": "2026-11-21_Arsenal_Chelsea",
+    }])
+    _build()
+    assert len(data_module.DATA["fixtures"]) == 1
+
+    _write_fixture_store(data_module.FIXTURES_CSV, [
+        {
+            "fixture_id": "2627:Arsenal:Chelsea", "season_code": "2627", "season": "2026/27",
+            "matchweek": 11, "date": "2026-11-21", "time": "15:00", "timezone": "Europe/London",
+            "home_team": "Arsenal", "away_team": "Chelsea", "status": "scheduled",
+            "source": "test", "match_id": "2026-11-21_Arsenal_Chelsea",
+        },
+        {
+            "fixture_id": "2627:Hull:Everton", "season_code": "2627", "season": "2026/27",
+            "matchweek": 11, "date": "2026-11-22", "time": "15:00", "timezone": "Europe/London",
+            "home_team": "Hull", "away_team": "Everton", "status": "scheduled",
+            "source": "test", "match_id": "2026-11-22_Hull_Everton",
+        },
+    ])
+    data_module.refresh(ttl_seconds=0.0)
+    assert len(data_module.DATA["fixtures"]) == 2
+
+
+def test_missing_fixture_store_fails_closed_without_prediction_fallback(stores):
+    _write(data_module.PREDICTIONS_JSON, {"fixtures": [
+        _prediction("2627:Arsenal:Chelsea", "Arsenal", "Chelsea"),
+    ]})
+    # No fixture store file written: authoritative store missing => fail closed.
+    # Predictions must not fabricate current fixture membership.
+    fresh = _build()
+    assert fresh["fixtures"] == []
+    assert fresh["meta"]["fixturesCurrent"] is False
+
+
+def test_existing_prediction_information_continues_to_display(stores):
+    _write(data_module.PREDICTIONS_JSON, {"fixtures": [
+        _prediction("2627:Arsenal:Chelsea", "Arsenal", "Chelsea",
+                    ph=0.4895351540432115, pd_=0.2742383809557038, pa=0.2362264650010846),
+    ]})
+    _write_fixture_store(data_module.FIXTURES_CSV, [{
+        "fixture_id": "2627:Arsenal:Chelsea", "season_code": "2627", "season": "2026/27",
+        "matchweek": 11, "date": "2026-11-21", "time": "15:00", "timezone": "Europe/London",
+        "home_team": "Arsenal", "away_team": "Chelsea", "status": "scheduled",
+        "source": "test", "match_id": "2026-11-21_Arsenal_Chelsea",
+    }])
+    fresh = _build()
+    f = fresh["fixtures"][0]
+    assert (f["chances"]["home"], f["chances"]["draw"], f["chances"]["away"]) == (49, 27, 24)
+    assert f["modelVersion"] == "test-model-001"
+
+def test_readable_store_excludes_stale_prediction_for_removed_fixture(stores):
+    _write(data_module.PREDICTIONS_JSON, {"fixtures": [
+        _prediction("2627:Arsenal:Chelsea", "Arsenal", "Chelsea"),
+        _prediction("2627:Hull:Everton", "Hull", "Everton", date="2026-11-22"),
+        _prediction("2627:Burnley:Leeds", "Burnley", "Leeds", date="2026-11-23"),
+    ]})
+    # Authoritative readable store contains only A and B; C removed/cancelled from upcoming set.
+    _write_fixture_store(data_module.FIXTURES_CSV, [
+        {
+            "fixture_id": "2627:Arsenal:Chelsea", "season_code": "2627", "season": "2026/27",
+            "matchweek": 11, "date": "2026-11-21", "time": "15:00", "timezone": "Europe/London",
+            "home_team": "Arsenal", "away_team": "Chelsea", "status": "scheduled",
+            "source": "test", "match_id": "2026-11-21_Arsenal_Chelsea",
+        },
+        {
+            "fixture_id": "2627:Hull:Everton", "season_code": "2627", "season": "2026/27",
+            "matchweek": 11, "date": "2026-11-22", "time": "15:00", "timezone": "Europe/London",
+            "home_team": "Hull", "away_team": "Everton", "status": "scheduled",
+            "source": "test", "match_id": "2026-11-22_Hull_Everton",
+        },
+    ])
+    fresh = _build()
+    ids = {f["fixtureId"] for f in fresh["fixtures"]}
+    assert ids == {"2627:Arsenal:Chelsea", "2627:Hull:Everton"}
+    assert "2627:Burnley:Leeds" not in ids
+
+
+def test_readable_empty_store_does_not_allow_prediction_only_fallback(stores):
+    _write(data_module.PREDICTIONS_JSON, {"fixtures": [
+        _prediction("2627:Arsenal:Chelsea", "Arsenal", "Chelsea"),
+    ]})
+    # Readable but empty upcoming store (headers only).
+    data_module.FIXTURES_CSV.write_text(
+        "fixture_id,season_code,season,matchweek,round,date,time,timezone,home_team,away_team,status,source,match_id\n",
+        encoding="utf-8",
+    )
+    fresh = _build()
+    assert fresh["fixtures"] == []
+
+
+def test_unreadable_store_fails_closed_without_prediction_fallback(stores):
+    _write(data_module.PREDICTIONS_JSON, {"fixtures": [
+        _prediction("2627:Arsenal:Chelsea", "Arsenal", "Chelsea"),
+    ]})
+    # Make store path unreadable as CSV by creating a directory at the file path.
+    data_module.FIXTURES_CSV.mkdir(parents=True, exist_ok=True)
+    fresh = _build()
+    assert fresh["fixtures"] == []
+    assert fresh["meta"]["fixturesCurrent"] is False
+
+
+def test_match_id_match_does_not_duplicate_when_prediction_fixture_id_differs(stores):
+    _write(data_module.PREDICTIONS_JSON, {"fixtures": [
+        {
+            **_prediction("2627:Arsenal:Chelsea", "Arsenal", "Chelsea"),
+            "fixture_id": "2627:Arsenal:Chelsea-OLD",
+        }
+    ]})
+    _write_fixture_store(data_module.FIXTURES_CSV, [{
+        "fixture_id": "2627:Arsenal:Chelsea", "season_code": "2627", "season": "2026/27",
+        "matchweek": 11, "date": "2026-11-21", "time": "15:00", "timezone": "Europe/London",
+        "home_team": "Arsenal", "away_team": "Chelsea", "status": "scheduled",
+        "source": "test", "match_id": "2026-11-21_Arsenal_Chelsea",
+    }])
+    fresh = _build()
+    assert len(fresh["fixtures"]) == 1
+    f = fresh["fixtures"][0]
+    assert f["fixtureId"] == "2627:Arsenal:Chelsea"
+    assert f["predictionPending"] is False
+
+
+def test_both_identifiers_accounted_for_during_dedup(stores):
+    _write(data_module.PREDICTIONS_JSON, {"fixtures": [
+        _prediction("2627:Arsenal:Chelsea", "Arsenal", "Chelsea"),
+        {
+            **_prediction("2627:Arsenal:Chelsea", "Arsenal", "Chelsea"),
+            "fixture_id": "",  # same fixture, only match_id
+        },
+    ]})
+    _write_fixture_store(data_module.FIXTURES_CSV, [{
+        "fixture_id": "2627:Arsenal:Chelsea", "season_code": "2627", "season": "2026/27",
+        "matchweek": 11, "date": "2026-11-21", "time": "15:00", "timezone": "Europe/London",
+        "home_team": "Arsenal", "away_team": "Chelsea", "status": "scheduled",
+        "source": "test", "match_id": "2026-11-21_Arsenal_Chelsea",
+    }])
+    fresh = _build()
+    assert len(fresh["fixtures"]) == 1
+    assert fresh["fixtures"][0]["fixtureId"] == "2627:Arsenal:Chelsea"
+
+
+def test_unknown_store_kickoff_remains_tbc_even_if_prediction_has_time(stores):
+    _write(data_module.PREDICTIONS_JSON, {"fixtures": [
+        _prediction("2627:Arsenal:Chelsea", "Arsenal", "Chelsea"),
+    ]})
+    _write_fixture_store(data_module.FIXTURES_CSV, [{
+        "fixture_id": "2627:Arsenal:Chelsea", "season_code": "2627", "season": "2026/27",
+        "matchweek": 11, "date": "2026-11-21", "time": "", "timezone": "Europe/London",
+        "home_team": "Arsenal", "away_team": "Chelsea", "status": "scheduled",
+        "source": "test", "match_id": "2026-11-21_Arsenal_Chelsea",
+    }])
+    fresh = _build()
+    f = fresh["fixtures"][0]
+    assert f["time"] == "TBC"
+    assert f["predictionPending"] is False
+    assert f["chances"] is not None
+
+# --------------------------------------------------------------------------
+# Phase 3.14.10: missing/invalid prediction render safety (D6-compatible)
+# --------------------------------------------------------------------------
+def test_missing_prediction_fixture_renders_without_crash_and_no_fabrication(stores):
+    _write(data_module.PREDICTIONS_JSON, {"fixtures": []})
+    _write_fixture_store(data_module.FIXTURES_CSV, [{
+        "fixture_id": "2627:Arsenal:Chelsea", "season_code": "2627", "season": "2026/27",
+        "matchweek": 11, "date": "2026-11-21", "time": "15:00", "timezone": "Europe/London",
+        "home_team": "Arsenal", "away_team": "Chelsea", "status": "scheduled",
+        "source": "test", "match_id": "2026-11-21_Arsenal_Chelsea",
+    }])
+    fresh = _build()
+    assert len(fresh["fixtures"]) == 1
+    f = fresh["fixtures"][0]
+    assert f["predictionPending"] is True
+    assert f["chances"] is None
+    assert f["pick"] is None
+    assert f["modelVersion"] is None
+    html, _ = render.shell("week")
+    assert "Arsenal" in html and "Chelsea" in html
+    assert "Prediction pending" not in html
+    assert 'data-suf="%"' not in html  # no fabricated/invalid chance bar rendered
+
+
+def test_invalid_prediction_shape_does_not_crash_or_fabricate(stores):
+    # Simulate malformed chances/pick reaching render layer; render must be safe.
+    data_module.DATA.clear()
+    data_module.DATA.update({
+        "fixtures": [{
+            "id": "2026-11-21_Arsenal_Chelsea", "fixtureId": "2627:Arsenal:Chelsea",
+            "date": "2026-11-21", "time": "15:00", "home": "Arsenal", "away": "Chelsea",
+            "homeShort": "ARS", "awayShort": "CHE", "pick": None, "chances": {},
+            "predictionPending": True, "modelVersion": None, "rates": {}, "meetings": [],
+        }],
+        "results": [], "weeks": [],
+        "table": [
+            {"team": "Arsenal", "short": "ARS", "position": 1, "played": 0, "won": 0, "drawn": 0, "lost": 0, "gf": 0, "ga": 0, "gd": 0, "points": 0, "form": []},
+            {"team": "Chelsea", "short": "CHE", "position": 2, "played": 0, "won": 0, "drawn": 0, "lost": 0, "gf": 0, "ga": 0, "gd": 0, "points": 0, "form": []},
+        ],
+        "teamStats": {},
+        "meta": {"matchweek": 11, "season": "2026/27", "dateLong": "Sat 21 Nov 2026",
+                 "kickoff": "15:00", "generatedAt": None, "updatedAt": None, "dataCutoff": None,
+                 "asOfUtc": None, "modelVersion": None, "fixturesCurrent": True, "fixturesStatus": "ok", "syncStatus": "ok"},
+        "seasonNumbers": {"matchesPlayed": 0, "totalGoals": 0, "homeWins": 0, "draws": 0, "awayWins": 0, "homeWinRate": 0.0, "goalsPerMatch": 0.0},
+    })
+    html, _ = render.shell("week")
+    assert "Arsenal" in html and "Chelsea" in html
+    assert "Prediction pending" not in html
+    assert 'data-suf="%"' not in html  # no fabricated chance bar
+
+    # also malformed non-dict chances
+    data_module.DATA["fixtures"][0]["chances"] = {"home": 50}
+    data_module.DATA["fixtures"][0]["pick"] = "bogus"
+    html2, _ = render.shell("week")
+    assert "Arsenal" in html2 and "Chelsea" in html2
+    assert "Prediction pending" not in html2
+
+
+def test_valid_predictions_still_render_normally_after_safety_fix(stores):
+    _write(data_module.PREDICTIONS_JSON, {"fixtures": [
+        _prediction("2627:Arsenal:Chelsea", "Arsenal", "Chelsea", ph=0.49, pd_=0.27, pa=0.24, predicted="H"),
+    ]})
+    _write_fixture_store(data_module.FIXTURES_CSV, [{
+        "fixture_id":"2627:Arsenal:Chelsea","season_code":"2627","season":"2026/27","matchweek":11,
+        "date":"2026-11-21","time":"15:00","timezone":"Europe/London","home_team":"Arsenal","away_team":"Chelsea",
+        "status":"scheduled","source":"test","match_id":"2026-11-21_Arsenal_Chelsea",
+    }])
+    fresh = _build()
+    f = fresh["fixtures"][0]
+    assert f["predictionPending"] is False
+    assert f["pick"] == "home"
+    assert f["chances"]["home"] == 49 and f["chances"]["draw"] == 27 and f["chances"]["away"] == 24
+    html, _ = render.shell("week")
+    assert "49%" in html and "27%" in html and "24%" in html
+    assert "Home win" in html
+
+def test_missing_prediction_with_tbc_kickoff_renders_safely(stores):
+    _write(data_module.PREDICTIONS_JSON, {"fixtures": []})
+    _write_fixture_store(data_module.FIXTURES_CSV, [{
+        "fixture_id": "2627:Arsenal:Chelsea", "season_code": "2627", "season": "2026/27",
+        "matchweek": 11, "date": "2026-11-21", "time": "", "timezone": "Europe/London",
+        "home_team": "Arsenal", "away_team": "Chelsea", "status": "scheduled",
+        "source": "test", "match_id": "2026-11-21_Arsenal_Chelsea",
+    }])
+    fresh = _build()
+    f = fresh["fixtures"][0]
+    assert f["time"] == "TBC"
+    assert f["predictionPending"] is True
+    assert f["chances"] is None and f["pick"] is None
+    html, _ = render.shell("week")
+    assert "Arsenal" in html and "Chelsea" in html
+    assert "TBC" in html
+    assert "15:00" not in html  # no fabricated kickoff

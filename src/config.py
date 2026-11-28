@@ -6,6 +6,7 @@ Class order is **A, D, H** throughout the ML code (0=away win, 1=draw,
 """
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -23,9 +24,13 @@ EVAL_DIR = REPORTS_DIR / "evaluation"
 EXPERIMENT_DIR = REPORTS_DIR / "experiments"
 QUALITY_DIR = REPORTS_DIR / "data_quality"
 
-for _p in (RAW_DIR, PROCESSED_DIR, FIXTURES_DIR, MODELS_DIR, METADATA_DIR,
-           EVAL_DIR, EXPERIMENT_DIR, QUALITY_DIR):
-    _p.mkdir(parents=True, exist_ok=True)
+# Test-only isolation opt-in: the approved isolated runner sets this to prevent
+# import-time filesystem side effects on protected project paths. Production and
+# normal CLI usage remain unchanged (default behavior creates directories).
+if os.environ.get("EPL_INTELLIGENCE_TEST_ISOLATED") != "1":
+    for _p in (RAW_DIR, PROCESSED_DIR, FIXTURES_DIR, MODELS_DIR, METADATA_DIR,
+               EVAL_DIR, EXPERIMENT_DIR, QUALITY_DIR):
+        _p.mkdir(parents=True, exist_ok=True)
 
 # --------------------------------------------------------------------------
 # Data sources

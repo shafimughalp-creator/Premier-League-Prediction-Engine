@@ -15,14 +15,16 @@ def test_match_lookup_accepts_id_and_fixture_id(project_root):
     assert fixtures, "expected live fixtures for lookup test"
     f = fixtures[0]
     h_id, _ = render.shell("match", f["id"])
+    def _name_present(name, html):
+        return name in html or render.nm(name) in html
     assert "Fixture not found" not in h_id
-    assert f["home"] in h_id and f["away"] in h_id
+    assert _name_present(f["home"], h_id) and _name_present(f["away"], h_id)
 
     fixture_id = f.get("fixtureId")
     assert fixture_id, "fixture must expose fixtureId"
     h_fid, _ = render.shell("match", fixture_id)
     assert "Fixture not found" not in h_fid
-    assert f["home"] in h_fid and f["away"] in h_fid
+    assert _name_present(f["home"], h_fid) and _name_present(f["away"], h_fid)
 
     h_bad, _ = render.shell("match", "NO_SUCH_FIXTURE:ABC:DEF")
     assert "Fixture not found" in h_bad

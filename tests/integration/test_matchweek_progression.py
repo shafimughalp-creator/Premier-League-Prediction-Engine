@@ -158,18 +158,47 @@ class Simulation:
     # -- provider simulation ------------------------------------------------
     def publish_provider(self) -> None:
         entries = []
-        for home, away, date, week in self.schedule:
+        v4_matches = []
+        for i, (home, away, date, week) in enumerate(self.schedule, start=1):
             entry = {"team1": home, "team2": away,
                      "date": str(date.date()), "time": "15:00",
                      "round": f"Matchday {week}"}
-            if (home, away) in self.scores:
+            played = (home, away) in self.scores
+            if played:
                 gh, ga = self.scores[(home, away)]
                 entry["score"] = {"ft": [gh, ga]}
             entries.append(entry)
+            utc = f"{date.date()}T15:00:00Z"
+            m = {
+                "id": 900000 + i,
+                "utcDate": utc,
+                "status": "FINISHED" if played else "SCHEDULED",
+                "matchday": int(week),
+                "stage": "REGULAR_SEASON",
+                "group": None,
+                "lastUpdated": utc,
+                "homeTeam": {"id": 1000 + i * 2, "name": home},
+                "awayTeam": {"id": 1001 + i * 2, "name": away},
+                "score": {
+                    "winner": ("HOME_TEAM" if played and gh > ga else "AWAY_TEAM" if played and gh < ga else "DRAW" if played else None),
+                    "duration": "REGULAR",
+                    "fullTime": {"home": gh if played else None, "away": ga if played else None},
+                    "halfTime": {"home": None, "away": None},
+                },
+            }
+            v4_matches.append(m)
         path = self.paths["RAW"] / "openfootball_2026-27.json"
         path.write_text(json.dumps(
             {"name": "English Premier League 2026/27", "matches": entries}),
             encoding="utf-8")
+        v4_path = self.paths["RAW"] / "football_data_org_PL_2026-27.json"
+        played_n = sum(1 for m in v4_matches if m["status"] == "FINISHED")
+        v4_path.write_text(json.dumps({
+            "filters": {"season": "2026"},
+            "resultSet": {"count": len(v4_matches), "first": str(self.schedule[0][2].date()), "last": str(self.schedule[-1][2].date()), "played": played_n},
+            "competition": {"id": 2021, "name": "Premier League", "code": "PL"},
+            "matches": v4_matches,
+        }), encoding="utf-8")
 
     def publish_results_csv(self) -> None:
         rows = []
@@ -321,7 +350,8 @@ def test_matchweek_11_to_12_full_automation_simulation(sim: Simulation):
     assert fresh["meta"]["lastCompletedMatchweek"] is None
     assert fresh["meta"]["nextMatchweek"] == 12   # next round already published
     html, _ = render.shell("week")
-    assert f"{MW11_COUNT} fixtures" in html       # sidebar follows the stores
+    # Authoritative store is upcoming-only; 6 of 10 MW11 played, 4 remain.
+    assert f"{len(fresh['fixtures'])} fixtures" in html
 
     # -- 11 (early). one outstanding fixture is rescheduled into January ----
     last = sim.mw11[-1]

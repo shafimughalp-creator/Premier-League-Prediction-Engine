@@ -140,7 +140,13 @@ def chips(form) -> str:
     return f'<span class="fc" aria-label="Last five: {", ".join(form)}">{inner}</span>'
 
 
+def _valid_chances(chances) -> bool:
+    return isinstance(chances, dict) and all(k in chances for k in ("home", "draw", "away"))
+
+
 def bar(chances, big: bool = False) -> str:
+    if not _valid_chances(chances):
+        return ""
     c = chances
     cls = "bar big" if big else "bar"
     return (
@@ -161,14 +167,17 @@ def match_url(fixture) -> str:
 
 def row(fixture) -> str:
     f = fixture
+    pick = f.get("pick")
+    has_pick = pick in LBL
+    tag = f'<span class="tag {pick}">{LBL[pick]}</span>' if has_pick else ""
     return (
-        f'<a class="fx" href="{match_url(f)}" data-pick="{f["pick"]}" '
+        f'<a class="fx" href="{match_url(f)}" data-pick="{esc(pick) if has_pick else ""}" '
         f'aria-label="{esc(f["home"])} v {esc(f["away"])}">'
         f'<span class="time">{esc(f["time"])}</span>'
         f'<div class="tm r th"><span>{esc(f["home"])}</span>{crest(f["home"])}</div>'
-        f'<div class="tb">{bar(f["chances"])}</div>'
+        f'<div class="tb">{bar(f.get("chances"))}</div>'
         f'<div class="tm ta">{crest(f["away"])}<span>{esc(f["away"])}</span></div>'
-        f'<span class="tag {f["pick"]}">{LBL[f["pick"]]}</span></a>'
+        f'{tag}</a>'
     )
 
 
@@ -284,7 +293,8 @@ def match(fixture_id: str) -> str:
     H = T(f["home"])
     A = T(f["away"])
     r = f["rates"] or {}
-    c = f["chances"]
+    c = f.get("chances")
+    has_chances = _valid_chances(c)
 
     hp = r.get("homeForm5Ppg")
     if hp is None:
@@ -353,10 +363,13 @@ def match(fixture_id: str) -> str:
         + f'<div class="mt r"><div><strong>{nm(f["away"])}</strong><small>{away_rank} \u00b7 {A["points"]} pts</small></div>'
         + crest(f["away"], 64)
         + "</div></div>"
-        + f'<div class="cc3">{cc("home", nm(f["home"]) + " win", "Win in 90 minutes")}'
-        + f'{cc("draw", "Draw", "Points shared")}'
-        + f'{cc("away", nm(f["away"]) + " win", "Win in 90 minutes")}</div>'
-        + f'<div class="card" style="margin-bottom:18px"><h3 class="t">The chances</h3>{bar(c, True)}</div>'
+        + (
+            f'<div class="cc3">{cc("home", nm(f["home"]) + " win", "Win in 90 minutes")}'
+            f'{cc("draw", "Draw", "Points shared")}'
+            f'{cc("away", nm(f["away"]) + " win", "Win in 90 minutes")}</div>'
+            f'<div class="card" style="margin-bottom:18px"><h3 class="t">The chances</h3>{bar(c, True)}</div>'
+            if has_chances else ""
+        )
         + '<div class="g2"><div class="card"><h3 class="t">The read</h3><ul class="read">'
         + "".join(f"<li>{x}</li>" for x in read)
         + '</ul></div><div class="card"><h3 class="t">Form</h3><div class="fm">'

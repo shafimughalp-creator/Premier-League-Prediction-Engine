@@ -92,13 +92,19 @@ def download_openfootball(season: str = "2026-27", force: bool = False) -> Path:
     return path
 
 
-def refresh(force: bool = False) -> dict:
+def refresh(force: bool = False, allow_external_acquisition: bool = True) -> dict:
     """Refresh the current + previous season and both fixture sources.
 
     The selected files are always re-downloaded; the cached copy is kept only
     when the download fails. (Previously ``force=False`` silently returned the
     cache, so a scheduled run on a warm checkout never saw new data.)
+
+    ``allow_external_acquisition=False`` is used for verified-handoff/no-acquisition
+    execution modes and must fail clearly instead of downloading or mutating caches.
     """
+    if not allow_external_acquisition:
+        raise RuntimeError("external_acquisition_disallowed_in_verified_handoff_mode")
+
     started = _now()
     seasons = ["2526", "2627"] if not force else list(config.SEASONS)
     status: dict[str, str] = {}
@@ -154,20 +160,35 @@ def latest_update() -> dict | None:
         return None
 
 
-def ensure_cache() -> None:
-    """Download every season once if the cache is empty."""
-    missing = [c for c in config.SEASONS if not season_path(c).exists()]
-    for code in missing:
+def ensure_cache(allow_external_acquisition: bool = True) -> None:
+    """Download every season once if the cache is empty.
+
+    In no-acquisition modes (e.g. verified-handoff production execution), missing
+    or unavailable local inputs must fail clearly without downloading or mutating
+    acquisition-owned caches.
+    """
+    missing_seasons = [c for c in config.SEASONS if not season_path(c).exists()]
+    missing_fixtures = not (config.RAW_DIR / "fixtures.csv").exists()
+    openfootball_path = config.RAW_DIR / "openfootball_2026-27.json"
+    missing_openfootball = not openfootball_path.exists()
+
+    if not allow_external_acquisition:
+        # No downloads/mutations of acquisition-owned raw caches. Required local
+        # season inputs are validated by downstream processing against existing data.
+        return
+
+    for code in missing_seasons:
         download_season(code)
-    if not (config.RAW_DIR / "fixtures.csv").exists():
+    if missing_fixtures:
         try:
             download_fixtures()
         except Exception as exc:
             log.warning("Fixtures unavailable: %s", exc)
-    try:
-        download_openfootball()
-    except Exception as exc:
-        log.warning("openfootball unavailable: %s", exc)
+    if missing_openfootball:
+        try:
+            download_openfootball()
+        except Exception as exc:
+            log.warning("openfootball unavailable: %s", exc)
 
 
 if __name__ == "__main__":  # pragma: no cover

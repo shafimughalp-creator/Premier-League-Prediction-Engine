@@ -2,24 +2,19 @@ name: sync-fixtures
 
 # Fetches the published EPL fixture schedule and updates
 # data/fixtures/upcoming.csv (plus its run metadata) only when something
-# actually changed. No model training, no historical rebuild, no predictions:
-# the existing `update` workflow scores the synced fixtures on its next run.
+# actually changed. No model training, no historical rebuild, no predictions.
 
 on:
   schedule:
-    # Daily at 05:45 UTC, ahead of the 06:15 UTC prediction run in update.yml
-    # and after openfootball's own ~05:00 UTC daily refresh. GitHub cron is UTC,
-    # runs only on the default branch, and may be delayed (sometimes by tens of
-    # minutes) during periods of high load.
-    - cron: "45 5 * * *"
+    # Every 6 hours (UTC). GitHub cron runs only on the default branch and may be delayed.
+    - cron: "15 */6 * * *"
   workflow_dispatch:
 
-# The job commits the fixture store back to the repository. Nothing else is
-# needed: no packages, no issues, no secrets.
+# Commits fixture store/state when changed. Minimal permissions only.
 permissions:
   contents: write
 
-# Serialise with the prediction workflow so the two never push at once.
+# Serialise with prediction/results workflows so they never push at once.
 concurrency:
   group: update
   cancel-in-progress: false
@@ -46,65 +41,111 @@ jobs:
           pip install -r requirements.txt
 
       - name: Synchronise upcoming fixtures
-        # Exits non-zero only when no provider is usable; the existing store is
-        # preserved in that case and the job is marked failed.
-        run: python -m src.data.fixture_sync --fetch --json
+        id: sync
+        env:
+          FOOTBALL_DATA_ORG_TOKEN: ${{ secrets.FOOTBALL_DATA_ORG_TOKEN }}
+        run: |
+          set -o pipefail
+          python -m src.data.fixture_sync --fetch --json
+
+      - name: Commit fixture changes
+        id: commit
+        if: success()
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          python - <<'PY'
+          import subprocess, sys
+          from pathlib import Path
+          required = ["data/fixtures/upcoming.csv", "data/fixtures/sync_state.json"]
+          allowed = set(required)
+          def run(cmd):
+              p = subprocess.run(cmd, text=True, capture_output=True, encoding="utf-8", errors="replace")
+              if p.returncode != 0:
+                  sys.stderr.write(p.stdout + p.stderr)
+                  raise SystemExit(p.returncode)
+              return p
+          run(["git", "add", "--", "data/fixtures/upcoming.csv"])
+          diff = [d.strip() for d in run(["git", "diff", "--cached", "--name-only"]).stdout.splitlines() if d.strip()]
+          if not diff:
+              print("No fixture changes; nothing to commit.")
+              raise SystemExit(0)
+          for path in required:
+              if not Path(path).is_file():
+                  raise SystemExit(f"required_fixture_publication_output_missing:{path}")
+              run(["git", "add", "--", path])
+          staged = [s.strip().replace("\\", "/") for s in run(["git", "diff", "--cached", "--name-only"]).stdout.splitlines() if s.strip()]
+          unexpected = [s for s in staged if s not in allowed]
+          if unexpected:
+              raise SystemExit(f"unexpected_staged_fixture_publication_file:{','.join(sorted(unexpected))}")
+          missing_required_in_stage = [p for p in required if p not in staged]
+          if missing_required_in_stage:
+              raise SystemExit("incomplete_fixture_publication_inventory:" + ",".join(sorted(missing_required_in_stage)))
+          print("Validated staged fixture publication inventory:")
+          for s in sorted(staged):
+              print(f" - {s}")
+          PY
+
+          if git diff --cached --quiet; then
+            echo "No fixture changes; nothing to commit."
+            exit 0
+          fi
+
+          git commit -m "chore(fixtures): sync upcoming EPL fixtures [skip ci]"
+
+          # Fast-forward-only publication (no force, no blind retry).
+          set +e
+          git push origin "HEAD:${GITHUB_REF_NAME}"
+          PUSH_RC=$?
+          set -e
+          if [ "$PUSH_RC" -ne 0 ]; then
+            echo "::error::Fixture commit created locally but fast-forward publication failed (push rc=$PUSH_RC). Stale/competing publication will not overwrite authoritative branch state." >&2
+            exit 1
+          fi
 
       - name: Write the run summary
         if: always()
         run: |
           python - <<'PY'
-          import json
-          import os
+          import json, os
           from pathlib import Path
-
           path = Path("data/fixtures/sync_state.json")
+          lines = []
           if not path.exists():
-              print("No sync state was written.")
-              raise SystemExit(0)
-
-          run = json.loads(path.read_text(encoding="utf-8")).get("last_run", {})
-          counts = run.get("counts", {})
-          lines = [
-              f"### Fixture sync: {run.get('status', 'unknown')}",
-              "",
-              f"- Store rows: {run.get('store_rows', 0)}",
-              f"- Upcoming (next matchweek): {run.get('upcoming_rows', 0)}",
-              f"- New: {counts.get('new', 0)}",
-              f"- Updated: {counts.get('updated', 0)}",
-              f"- Unchanged: {counts.get('unchanged', 0)}",
-              f"- Postponed: {counts.get('postponed', 0)}",
-              f"- Cancelled: {counts.get('cancelled', 0)}",
-              f"- Completed (dropped): {counts.get('completed', 0)}",
-              f"- Retained (absent from feed): {counts.get('retained', 0)}",
-              f"- Rejected: {counts.get('rejected', 0)}",
-              f"- Store changed: {run.get('store_changed', False)}",
-              "",
-              "| Source | Status | Rows |",
-              "| --- | --- | --- |",
-          ]
-          for name, block in (run.get("sources") or {}).items():
-              lines.append(f"| {name} | {block.get('status')} | {block.get('rows', 0)} |")
-          if run.get("error"):
-              lines += ["", f"**Error:** {run['error']}"]
+              lines.append("### Fixture sync: no sync state written")
+          else:
+              run = json.loads(path.read_text(encoding="utf-8")).get("last_run", {})
+              counts = run.get("counts", {})
+              lines = [
+                  f"### Fixture sync: {run.get('status', 'unknown')}",
+                  "",
+                  f"- Sync outcome: {run.get('sync_outcome', 'unknown')}",
+                  f"- Store rows: {run.get('store_rows', 0)}",
+                  f"- Upcoming (next matchweek): {run.get('upcoming_rows', 0)}",
+                  f"- New: {counts.get('new', 0)}",
+                  f"- Updated: {counts.get('updated', 0)}",
+                  f"- Unchanged: {counts.get('unchanged', 0)}",
+                  f"- Postponed: {counts.get('postponed', 0)}",
+                  f"- Cancelled: {counts.get('cancelled', 0)}",
+                  f"- Completed (dropped): {counts.get('completed', 0)}",
+                  f"- Retained (absent from feed): {counts.get('retained', 0)}",
+                  f"- Rejected: {counts.get('rejected', 0)}",
+                  f"- Store changed: {run.get('store_changed', False)}",
+                  "",
+                  "| Source | Status | Rows |",
+                  "| --- | --- | --- |",
+              ]
+              for name, block in (run.get("sources") or {}).items():
+                  if isinstance(block, dict):
+                      lines.append(f"| {name} | {block.get('status')} | {block.get('rows', 0)} |")
+              if run.get("error"):
+                  lines += ["", f"**Error:** {run['error']}"]
           summary = "\n".join(lines)
           print(summary)
-          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as fh:
-              fh.write(summary + "\n")
+          summary_file = os.environ.get("GITHUB_STEP_SUMMARY")
+          if summary_file:
+              with open(summary_file, "a", encoding="utf-8") as fh:
+                  fh.write(summary + "\n")
           PY
-
-      - name: Commit fixture changes
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          # Only a real fixture change justifies a commit. A no-op run still
-          # rewrites sync_state.json locally, but that alone is not committed.
-          git add data/fixtures/upcoming.csv
-          if git diff --cached --quiet; then
-            echo "No fixture changes; nothing to commit."
-            exit 0
-          fi
-          git add data/fixtures/sync_state.json
-          git commit -m "chore(fixtures): sync upcoming EPL fixtures [skip ci]"
-          # Explicit ref keeps the push working even if checkout is detached.
-          git push origin "HEAD:${GITHUB_REF_NAME}"

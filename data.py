@@ -24,8 +24,10 @@ any underlying store changes, so reruns show fresh data without a restart.
 from __future__ import annotations
 
 import json
+import os
 import time
-from datetime import date
+from datetime import date, datetime, timezone
+from zoneinfo import ZoneInfo
 from pathlib import Path
 
 import pandas as pd
@@ -39,6 +41,7 @@ MATCHWEEKS_JSON = ROOT / "data" / "evaluation" / "matchweeks.json"
 FRESHNESS_JSON = ROOT / "data" / "evaluation" / "freshness.json"
 MATCHES_CSV = ROOT / "data" / "processed" / "matches.csv"
 SYNC_STATE_JSON = ROOT / "data" / "fixtures" / "sync_state.json"
+FIXTURES_CSV = ROOT / "data" / "fixtures" / "upcoming.csv"
 PIPELINE_STATE_JSON = ROOT / "data" / "pipeline_state.json"
 SNAPSHOTS_JSON = ROOT / "data" / "predictions" / "snapshots.json"
 
@@ -367,128 +370,335 @@ def _predictions() -> list[dict]:
     return sorted(rows, key=lambda r: (str(r.get("date")), str(r.get("time"))))
 
 
+def _fixture_store_rows() -> tuple[list[dict], bool]:
+    """Read upcoming fixtures from the synchronized fixture store.
+
+    Returns (rows, readable_store). readable_store is True when the fixture store
+    exists and is readable (including a readable store that yields zero usable
+    upcoming rows). Unknown kickoff time is preserved as empty/TBC-compatible
+    value; never fabricate 15:00.
+    """
+    if not FIXTURES_CSV.exists():
+        return [], False
+    try:
+        frame = pd.read_csv(FIXTURES_CSV, low_memory=False)
+    except Exception:
+        return [], False
+
+    readable_store = True
+    if frame.empty:
+        return [], readable_store
+
+    # Keep only upcoming/scheduled/rescheduled-style rows if status present.
+    if "status" in frame.columns:
+        status = frame["status"].astype(str).str.strip().str.lower()
+        frame = frame[status.isin({"scheduled", "rescheduled"})].copy()
+    if frame.empty:
+        return [], readable_store
+
+    rows: list[dict] = []
+    for _, r in frame.iterrows():
+        home = str(r.get("home_team") or "").strip()
+        away = str(r.get("away_team") or "").strip()
+        if not home or not away:
+            continue
+        date_val = r.get("date")
+        date_str = ""
+        if pd.notna(date_val):
+            try:
+                date_str = str(pd.Timestamp(date_val).date())
+            except Exception:
+                date_str = str(date_val).strip()
+        raw_time = r.get("time")
+        time_str = ""
+        if pd.notna(raw_time):
+            t = str(raw_time).strip()
+            if t and t.lower() not in {"nan", "none", "nat", "tbc", "tbd"}:
+                # Accept HH:MM[:SS] only; preserve unknown otherwise.
+                parts = t.split(":")
+                if len(parts) >= 2 and parts[0].isdigit() and parts[1].isdigit():
+                    hh, mm = int(parts[0]), int(parts[1])
+                    if 0 <= hh <= 23 and 0 <= mm <= 59:
+                        time_str = f"{hh:02d}:{mm:02d}"
+        fixture_id = str(r.get("fixture_id") or "").strip()
+        match_id = str(r.get("match_id") or "").strip()
+        if not match_id and date_str:
+            match_id = f"{date_str}_{home}_{away}"
+        rows.append({
+            "fixture_id": fixture_id,
+            "match_id": match_id,
+            "date": date_str,
+            "time": time_str,  # empty means unknown/TBC; never fabricate
+            "home_team": home,
+            "away_team": away,
+            "season": str(r.get("season") or SEASON_LABEL),
+            "matchweek": r.get("matchweek"),
+            "status": str(r.get("status") or "scheduled"),
+        })
+
+    def _sort_key(row: dict):
+        mw = row.get("matchweek")
+        try:
+            mw_val = float(mw)
+        except Exception:
+            mw_val = float("inf")
+        return (mw_val, row.get("date") or "9999-99-99", row.get("time") or "99:99", row.get("home_team") or "")
+
+    rows.sort(key=_sort_key)
+    return rows, readable_store
+
+
+def _sync_status() -> dict:
+    state = _read_json(SYNC_STATE_JSON, {})
+    last = state.get("last_run") if isinstance(state, dict) else None
+    last = last if isinstance(last, dict) else {}
+    status = str(last.get("status") or "").strip().lower()
+    ok = bool(last.get("ok")) or status == "ok"
+    partial = status == "partial"
+    failed = (status in {"failed", "error"}) or (status and not ok and not partial)
+    finished_at = last.get("finished_at") or last.get("started_at")
+    return {
+        "ok": ok,
+        "partial": partial,
+        "failed": failed,
+        "status": status or ("ok" if ok else "unknown"),
+        "finished_at": finished_at,
+        "last_run": last,
+    }
+
+
+def _fixture_rows_authoritative() -> tuple[list[dict], bool, dict]:
+    """Return authoritative upcoming matchweek rows from fixture store.
+
+    Uses fixture_sync.upcoming() (real London time, no completed-cutoff). Fail-closed
+    when sync failed/stale/invalid: returns empty fixtures with is_current False.
+    """
+    sync = _sync_status()
+    store_readable = FIXTURES_CSV.exists()
+    rows: list[dict] = []
+    try:
+        from src.data import fixture_sync
+        # Do not pass completed matches as cutoff authority; upcoming() uses real London time.
+        up = fixture_sync.upcoming(matches=None, store_path=FIXTURES_CSV)
+        if up is not None and len(up):
+            for _, r in up.iterrows():
+                home = str(r.get("home_team") or "").strip()
+                away = str(r.get("away_team") or "").strip()
+                if not home or not away:
+                    continue
+                date_val = r.get("date")
+                date_str = ""
+                if pd.notna(date_val):
+                    try:
+                        date_str = str(pd.Timestamp(date_val).date())
+                    except Exception:
+                        date_str = str(date_val).strip()
+                raw_time = r.get("time")
+                time_str = ""
+                if pd.notna(raw_time):
+                    t = str(raw_time).strip()
+                    if t and t.lower() not in {"nan", "none", "nat", "tbc", "tbd"}:
+                        parts = t.split(":")
+                        if len(parts) >= 2 and parts[0].isdigit() and parts[1].isdigit():
+                            hh, mm = int(parts[0]), int(parts[1])
+                            if 0 <= hh <= 23 and 0 <= mm <= 59:
+                                time_str = f"{hh:02d}:{mm:02d}"
+                rows.append({
+                    "fixture_id": str(r.get("fixture_id") or "").strip(),
+                    "match_id": str(r.get("match_id") or "").strip() or (f"{date_str}_{home}_{away}" if date_str else ""),
+                    "date": date_str,
+                    "time": time_str,
+                    "home_team": home,
+                    "away_team": away,
+                    "season": str(r.get("season") or SEASON_LABEL),
+                    "matchweek": r.get("matchweek"),
+                    "status": str(r.get("status") or "scheduled"),
+                })
+            store_readable = True
+    except Exception:
+        rows = []
+
+    # Fail-closed: never present stale/invalid sync as current.
+    last_run = sync.get("last_run") or {}
+    sync_ok = bool(sync.get("ok")) and not bool(sync.get("failed"))
+    sync_partial = bool(sync.get("partial"))
+    has_rows = len(rows) > 0
+    is_current = bool(sync_ok and not sync_partial and has_rows)
+    reason = None
+    if not has_rows:
+        reason = "no_authoritative_upcoming_fixtures"
+    if sync.get("failed"):
+        reason = "sync_failed"
+        is_current = False
+    elif sync_partial:
+        reason = "sync_partial"
+        is_current = False
+    if not sync_ok and not sync.get("failed"):
+        reason = reason or "sync_not_ok"
+        is_current = False
+    # Fail-closed staleness: do not present old fixtures as current.
+    try:
+        finished_at = sync.get("finished_at")
+        if finished_at:
+            ts = pd.to_datetime(finished_at, utc=True, errors="coerce")
+            if pd.notna(ts):
+                age_hours = (pd.Timestamp.now(tz="UTC") - ts).total_seconds() / 3600.0
+                max_age = float(os.environ.get("EPL_FIXTURE_MAX_AGE_HOURS", "30"))
+                if age_hours > max_age:
+                    reason = "sync_stale"
+                    is_current = False
+    except Exception:
+        reason = reason or "sync_staleness_unknown"
+        is_current = False
+    if not store_readable:
+        reason = "fixture_store_unreadable"
+        is_current = False
+        rows = []
+
+    meta = {
+        "is_current": is_current,
+        "reason": reason,
+        "sync_status": sync.get("status"),
+        "sync_finished_at": sync.get("finished_at"),
+    }
+    return rows, is_current, meta
+
+
 def build() -> dict:
     completed = _completed()
     current = _current_season(completed)
     predictions = _predictions()
+    store_rows, fixtures_current, fixture_state = _fixture_rows_authoritative()
+
+    pred_by_fixture_id: dict[str, dict] = {}
+    pred_by_match_id: dict[str, dict] = {}
+    for r in predictions:
+        fid = str(r.get("fixture_id") or "").strip()
+        mid = str(r.get("match_id") or "").strip()
+        if fid:
+            pred_by_fixture_id[fid] = r
+        if mid:
+            pred_by_match_id[mid] = r
 
     teams: set[str] = set()
     for m in current:
-        teams.add(m["home"])
-        teams.add(m["away"])
-    if not teams:
-        for r in predictions:
-            teams.add(r["home_team"])
-            teams.add(r["away_team"])
+        teams.add(m["home"]); teams.add(m["away"])
+    for r in store_rows:
+        teams.add(r["home_team"]); teams.add(r["away_team"])
+    for r in predictions:
+        teams.add(str(r.get("home_team") or "")); teams.add(str(r.get("away_team") or ""))
+    teams.discard("")
     table = [_team_row(team, [m for m in current if team in (m["home"], m["away"])], completed)
              for team in sorted(teams)]
     table.sort(key=lambda t: (-t["points"], -t["gd"], -t["gf"], t["team"]))
     for position, entry in enumerate(table, start=1):
         entry["position"] = position
 
+    def _fixture_display_time(time_str: str) -> str:
+        t = str(time_str or "").strip()
+        return t if t else "TBC"
+
     fixtures = []
-    for r in predictions:
-        chances = _largest_remainder((r["prob_home"], r["prob_draw"], r["prob_away"]))
-        fixtures.append({
-            "id": str(r.get("match_id") or f"{r['date']}_{r['home_team']}_{r['away_team']}"),
-            "fixtureId": str(r.get("fixture_id") or ""),
-            "status": str(r.get("status") or "scheduled"),
-            "matchweek": r.get("matchweek"),
+    for r in store_rows:
+        fid = str(r.get("fixture_id") or "").strip()
+        mid = str(r.get("match_id") or "").strip()
+        pred = pred_by_fixture_id.get(fid) or pred_by_match_id.get(mid)
+        base = {
+            "id": mid or fid or f"{r.get('date','')}_{r.get('home_team','')}_{r.get('away_team','')}",
+            "fixtureId": fid,
+            "date": r.get("date") or "",
+            "time": _fixture_display_time(r.get("time", "")),
             "home": r["home_team"],
             "away": r["away_team"],
-            "date": str(r.get("date")),
-            "time": str(r.get("time") or "15:00"),
-            "chances": chances,
-            "pick": PICK.get(r.get("predicted"), "home"),
-            "modelVersion": r.get("model_version"),
-            "rates": _rates(completed, r["home_team"], r["away_team"]),
-            "headToHead": [
-                {
-                    "date": m["date"],
-                    "home": m["home"],
-                    "away": m["away"],
-                    "homeGoals": m["home_goals"],
-                    "awayGoals": m["away_goals"],
-                    "season": m["season"],
-                }
-                for m in _meetings(completed, r["home_team"], r["away_team"])
-            ],
+            "season": r.get("season") or SEASON_LABEL,
+            "matchweek": r.get("matchweek"),
+        }
+        meetings = [
+            {"home": m.get("home"), "away": m.get("away"), "score": m.get("score"),
+             "result": m.get("result"), "date": m.get("date"), "dateLabel": m.get("dateLabel"),
+             "venue": m.get("venue"),
+             "homeGoals": m.get("home_goals", m.get("homeGoals")),
+             "awayGoals": m.get("away_goals", m.get("awayGoals")),
+             "season": m.get("season") or SEASON_LABEL}
+            for m in _meetings(completed, r["home_team"], r["away_team"])
+        ]
+        if pred is not None:
+            pick_raw = str(pred.get("predicted") or "").upper()
+            pick_map = {"H": "home", "D": "draw", "A": "away"}
+            h = float(pred.get("prob_home", 0)) * 100
+            d = float(pred.get("prob_draw", 0)) * 100
+            a = float(pred.get("prob_away", 0)) * 100
+            hr, dr, ar = round(h), round(d), round(a)
+            gap = 100 - (hr + dr + ar)
+            if gap != 0:
+                # Largest remainder adjustment to preserve sum=100.
+                fracs = {"home": h-hr, "draw": d-dr, "away": a-ar}
+                key = max(fracs, key=lambda k: fracs[k]) if gap > 0 else min(fracs, key=lambda k: fracs[k])
+                if key == "home": hr += gap
+                elif key == "draw": dr += gap
+                else: ar += gap
+            base.update({
+                "pick": pick_map.get(pick_raw, pred.get("predicted")),
+                "chances": {"home": int(hr), "draw": int(dr), "away": int(ar)},
+                "predictionPending": False,
+                "modelVersion": pred.get("modelVersion") or pred.get("model_version"),
+                "rates": _rates(completed, r["home_team"], r["away_team"]),
+                "meetings": meetings,
+            })
+        else:
+            base.update({"pick": None, "chances": None, "predictionPending": True, "modelVersion": None, "rates": _rates(completed, r["home_team"], r["away_team"]), "meetings": meetings})
+        base["headToHead"] = meetings
+        fixtures.append(base)
+
+    results_list = []
+    for m in current[-10:][::-1]:
+        match_id = m.get("id") or m.get("match_id") or f"{m.get('date','')}_{m.get('home','')}_{m.get('away','')}"
+        pick = next((r.get("predicted") for r in predictions if str(r.get("match_id") or "") == str(match_id)), None)
+        actual = m.get("result") or m.get("outcome")
+        results_list.append({
+            "date": m.get("date"),
+            "dateLabel": m.get("dateLabel") or m.get("date"),
+            "home": m.get("home"),
+            "away": m.get("away"),
+            "homeGoals": m.get("home_goals", m.get("homeGoals")),
+            "awayGoals": m.get("away_goals", m.get("awayGoals")),
+            "score": m.get("score"),
+            "actual": actual,
+            "outcome": actual,
+            "predicted": pick,
+            "pick": pick,
+            "correct": pick == actual if pick else None,
+            "matchweek": m.get("matchweek"),
         })
 
-    matches_played = len(current)
-    goals = sum(m["home_goals"] + m["away_goals"] for m in current)
-    season_numbers = {
-        "matchesPlayed": matches_played,
-        "goals": goals,
-        "goalsPerGame": round(goals / matches_played, 2) if matches_played else 0,
-        "homeWins": sum(1 for m in current if m["home_goals"] > m["away_goals"]),
-        "draws": sum(1 for m in current if m["home_goals"] == m["away_goals"]),
-        "awayWins": sum(1 for m in current if m["home_goals"] < m["away_goals"]),
-        "bothScored": sum(1 for m in current if m["home_goals"] > 0 and m["away_goals"] > 0),
-        # Clean sheets kept, counted per team like the approved prototype:
-        # a scoreless draw keeps one for each side.
-        "cleanSheets": sum(1 for m in current if m["home_goals"] == 0)
-                       + sum(1 for m in current if m["away_goals"] == 0),
-    }
-
-    fixture_weeks = [r.get("matchweek") for r in predictions if r.get("matchweek") is not None]
-    cutoff = max((m["date"] for m in current), default=None)
+    # Authoritative matchweek from selected upcoming fixtures (not predictions).
+    fixture_weeks = []
+    for r in store_rows:
+        try:
+            if r.get("matchweek") is not None and not pd.isna(r.get("matchweek")):
+                fixture_weeks.append(int(float(r.get("matchweek"))))
+        except Exception:
+            pass
+    active = min(fixture_weeks) if fixture_weeks else None
 
     aggregates = _read_json(MATCHWEEKS_JSON, {})
-    season_aggregates = ((aggregates.get("seasons") or {}).get(SEASON_CODE) or {})
-
-    evaluations = _read_json(ROOT / "data" / "evaluation" / "evaluations.json", {})
-    evaluation_map = evaluations.get("evaluations") or {}
-    results_list = []
-    for m in current:
-        evaluation = evaluation_map.get(
-            f"{SEASON_CODE}:{m['home']}:{m['away']}")
-        results_list.append({
-            "date": m["date"],
-            "matchweek": (evaluation or {}).get("matchweek")
-                         if (evaluation or {}).get("matchweek") is not None
-                         else m.get("matchweek"),
-            "home": m["home"],
-            "away": m["away"],
-            "homeGoals": m["home_goals"],
-            "awayGoals": m["away_goals"],
-            "outcome": m["outcome"],
-            "predicted": (evaluation or {}).get("predicted_outcome"),
-            "correct": (evaluation or {}).get("correct"),
-            "evaluatedAt": (evaluation or {}).get("evaluated_at"),
-        })
-
-    first_day = predictions[0]["date"] if predictions else cutoff
-
-    # Matchweek progression context. The active matchweek is the provider-
-    # assigned matchweek of the fixtures still to be played (the prediction
-    # payload's view of the synced fixture store) — never a calendar guess.
-    # The last fully completed and the next upcoming weeks come from the
-    # aggregates, which bucket fixtures by the same authoritative matchweek.
-    # Both keys are additive: the approved pages never read them.
-    def _week_number(key):
-        try:
-            return int(key)
-        except (TypeError, ValueError):
-            return None
-
-    progress: dict[int, dict] = {}
+    season_aggregates = aggregates.get("seasons", {}).get(SEASON_CODE, {})
+    cutoff = max((m["date"] for m in current), default=None)
+    progress = {}
     for key, week in (season_aggregates.get("matchweeks") or {}).items():
-        number = _week_number(key)
-        if number is None:
+        try:
+            number = int(key)
+        except (TypeError, ValueError):
             continue
-        progress[number] = {
+        counts = {
             "scheduled": int(week.get("scheduled") or 0),
             "completed": int(week.get("completed") or 0),
             "pending": int(week.get("pending") or 0),
         }
-    finished = sorted(
-        number for number, counts in progress.items()
-        if counts["scheduled"] and counts["completed"] >= counts["scheduled"])
-    active = min(fixture_weeks) if fixture_weeks else None
-    later_outstanding = sorted(
-        number for number, counts in progress.items()
-        if counts["pending"] > 0 and (active is None or number > active))
+        progress[number] = counts
+    finished = sorted(n for n, c in progress.items() if c["scheduled"] and c["completed"] >= c["scheduled"])
+    later_outstanding = sorted(n for n, c in progress.items() if c["pending"] > 0 and (active is None or n > active))
+    first_day = store_rows[0]["date"] if store_rows else (predictions[0].get("date") if predictions else cutoff)
 
     meta = {
         "season": SEASON_LABEL,
@@ -496,9 +706,39 @@ def build() -> dict:
         "lastCompletedMatchweek": finished[-1] if finished else None,
         "nextMatchweek": later_outstanding[0] if later_outstanding else None,
         "dataCutoff": cutoff,
-        "dateLong": (
-            lambda d: f"{d.strftime('%A')}, {d.day} {d.strftime('%B')} {d.year}"
-        )(date.fromisoformat(first_day)) if first_day else "",
+        "dateLong": (lambda d: f"{d.strftime('%A')}, {d.day} {d.strftime('%B')} {d.year}")(date.fromisoformat(first_day)) if first_day else "",
+        "fixturesCurrent": bool(fixtures_current),
+        "fixturesStatus": fixture_state.get("reason") or ("current" if fixtures_current else "not_current"),
+        "syncStatus": fixture_state.get("sync_status"),
+        "syncFinishedAt": fixture_state.get("sync_finished_at"),
+    }
+
+    if not fixtures_current:
+        fixtures = []
+        meta["matchweek"] = None
+        meta["dateLong"] = ""
+        meta["fixturesStatus"] = fixture_state.get("reason") or "not_current"
+
+    freshness = _effective_freshness()
+    try:
+        freshness.setdefault("fixtures", {})
+        freshness["fixtures"]["is_current"] = bool(fixtures_current)
+        freshness["fixtures"]["status_reason"] = meta["fixturesStatus"]
+    except Exception:
+        pass
+
+    matches_played = len(current)
+    goals = sum(int(m.get("home_goals", 0) or 0) + int(m.get("away_goals", 0) or 0) for m in current)
+    season_numbers = {
+        "matchesPlayed": matches_played,
+        "goals": goals,
+        "goalsPerGame": round(goals / matches_played, 2) if matches_played else 0,
+        "homeWins": sum(1 for m in current if int(m.get("home_goals",0) or 0) > int(m.get("away_goals",0) or 0)),
+        "draws": sum(1 for m in current if int(m.get("home_goals",0) or 0) == int(m.get("away_goals",0) or 0)),
+        "awayWins": sum(1 for m in current if int(m.get("home_goals",0) or 0) < int(m.get("away_goals",0) or 0)),
+        "bothScored": sum(1 for m in current if int(m.get("home_goals",0) or 0) > 0 and int(m.get("away_goals",0) or 0) > 0),
+        "cleanSheets": sum(1 for m in current if int(m.get("home_goals",0) or 0) == 0)
+                     + sum(1 for m in current if int(m.get("away_goals",0) or 0) == 0),
     }
 
     return {
@@ -509,13 +749,12 @@ def build() -> dict:
         "logos": LOGOS,
         "table": table,
         "fixtures": fixtures,
-        # Additive keys — the approved pages never read them.
         "performance": {
             "matchweeks": season_aggregates.get("matchweeks") or {},
             "season": season_aggregates.get("season") or {},
         },
         "results": results_list,
-        "freshness": _effective_freshness(),
+        "freshness": freshness,
     }
 
 
@@ -523,7 +762,7 @@ def build() -> dict:
 # Live refresh (same object identity, so render.py's binding stays valid)
 # --------------------------------------------------------------------------
 _STORES = (RESULTS_JSON, PREDICTIONS_JSON, MATCHWEEKS_JSON, FRESHNESS_JSON,
-           MATCHES_CSV, SYNC_STATE_JSON, PIPELINE_STATE_JSON, SNAPSHOTS_JSON)
+           MATCHES_CSV, SYNC_STATE_JSON, FIXTURES_CSV, PIPELINE_STATE_JSON, SNAPSHOTS_JSON)
 _last_fingerprint: tuple | None = None
 _last_built_at: float = 0.0
 TTL_SECONDS = 300.0
@@ -538,18 +777,37 @@ def _fingerprint() -> tuple:
     )
 
 
+def _fail_closed_data(reason: str = "refresh_failed") -> dict:
+    return {
+        "meta": {"season": SEASON_LABEL, "matchweek": None, "lastCompletedMatchweek": None,
+                 "nextMatchweek": None, "dataCutoff": None, "dateLong": "",
+                 "fixturesCurrent": False, "fixturesStatus": reason, "syncStatus": "failed"},
+        "seasonNumbers": {"matchesPlayed": 0, "goals": 0, "goalsPerGame": 0, "homeWins": 0, "draws": 0, "awayWins": 0, "bothScored": 0, "cleanSheets": 0},
+        "full": {"Man United": "Manchester United", "Man City": "Manchester City"},
+        "club": CLUB, "logos": LOGOS, "table": [], "fixtures": [],
+        "performance": {"matchweeks": {}, "season": {}}, "results": [],
+        "freshness": _effective_freshness(),
+    }
+
+
 def refresh(ttl_seconds: float = TTL_SECONDS) -> dict:
     """Rebuild DATA in place when a store changed or the TTL elapsed.
 
-    Same dict object every time, so ``from data import DATA`` bindings keep
-    seeing fresh values. Cheap when nothing changed (a few stat calls).
+    Fail-closed: on unexpected build failure, publish safe not-current DATA
+    instead of stale fixtures-as-current.
     """
     global _last_fingerprint, _last_built_at
     now = time.monotonic()
     fingerprint = _fingerprint()
     if DATA and fingerprint == _last_fingerprint and now - _last_built_at < ttl_seconds:
         return DATA
-    fresh = build()
+    try:
+        fresh = build()
+    except Exception:
+        fresh = _fail_closed_data("refresh_failed")
+        DATA.clear(); DATA.update(fresh)
+        _last_fingerprint = fingerprint; _last_built_at = now
+        raise
     DATA.clear()
     DATA.update(fresh)
     _last_fingerprint = fingerprint
