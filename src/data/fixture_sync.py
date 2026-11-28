@@ -697,10 +697,10 @@ def _validate_row(row: dict, known_teams: set[str]) -> str | None:
     unknown = {home, away} - known_teams
     if known_teams and unknown:
         return f"unknown team mapping: {sorted(unknown)}"
-    # Phase 5: unknown/TBC date is representable (nullable match_id, TBC certainty).
-    # We do not reject it outright; downstream eligibility will block prediction.
+    # Fail closed: scheduled/rescheduled fixtures must have a known date.
+    # Never fabricate dates or times.
     if row["status"] in (STATUS_SCHEDULED, STATUS_RESCHEDULED) and pd.isna(row["date"]):
-        return None
+        return "unknown date for scheduled fixture"
     return None
 
 

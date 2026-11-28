@@ -59,37 +59,35 @@ jobs:
           python - <<'PY'
           import subprocess, sys
           from pathlib import Path
-          required = ["data/fixtures/upcoming.csv", "data/fixtures/sync_state.json"]
-          allowed = set(required)
+          allowed = ["data/fixtures/upcoming.csv", "data/fixtures/sync_state.json"]
+          allowed_set = set(allowed)
           def run(cmd):
               p = subprocess.run(cmd, text=True, capture_output=True, encoding="utf-8", errors="replace")
               if p.returncode != 0:
                   sys.stderr.write(p.stdout + p.stderr)
                   raise SystemExit(p.returncode)
               return p
-          run(["git", "add", "--", "data/fixtures/upcoming.csv"])
-          diff = [d.strip() for d in run(["git", "diff", "--cached", "--name-only"]).stdout.splitlines() if d.strip()]
-          if not diff:
-              print("No fixture changes; nothing to commit.")
-              raise SystemExit(0)
-          for path in required:
-              if not Path(path).is_file():
-                  raise SystemExit(f"required_fixture_publication_output_missing:{path}")
-              run(["git", "add", "--", path])
+          # Stage only the fixture publication allowlist when present/changed.
+          for path in allowed:
+              if Path(path).is_file():
+                  run(["git", "add", "--", path])
           staged = [s.strip().replace("\\", "/") for s in run(["git", "diff", "--cached", "--name-only"]).stdout.splitlines() if s.strip()]
-          unexpected = [s for s in staged if s not in allowed]
+          unexpected = [s for s in staged if s not in allowed_set]
           if unexpected:
               raise SystemExit(f"unexpected_staged_fixture_publication_file:{','.join(sorted(unexpected))}")
-          missing_required_in_stage = [p for p in required if p not in staged]
-          if missing_required_in_stage:
-              raise SystemExit("incomplete_fixture_publication_inventory:" + ",".join(sorted(missing_required_in_stage)))
+          if not staged:
+              print("No fixture publication changes; nothing to commit.")
+              raise SystemExit(0)
+          # At least the fixture store must exist; sync state should exist for successful sync runs.
+          if not Path("data/fixtures/upcoming.csv").is_file():
+              raise SystemExit("required_fixture_publication_output_missing:data/fixtures/upcoming.csv")
           print("Validated staged fixture publication inventory:")
           for s in sorted(staged):
               print(f" - {s}")
           PY
 
           if git diff --cached --quiet; then
-            echo "No fixture changes; nothing to commit."
+            echo "No fixture publication changes; nothing to commit."
             exit 0
           fi
 

@@ -679,10 +679,11 @@ def fetch_football_data_org_v4(
             return result
 
     if not token and fetch:
+        # Fail closed: do not silently use cached/stale provider data when a live fetch was requested.
+        result.status = "failed"
         result.detail = "missing_api_token"
         result.provenance["token_configured"] = False
-        cached = _use_cache("missing_api_token; using_cache")
-        return cached if cached is not None else result
+        return result
 
     try:
         if fetch:
@@ -734,19 +735,16 @@ def fetch_football_data_org_v4(
         result.rows = []
         return result
     except ProviderRateLimitError as exc:
-        cached = _use_cache(f"rate_limited: {type(exc).__name__}", status="cached")
-        if cached is not None:
-            cached.provenance["rate_limited_fetch"] = True
-            return cached
+        # Fail closed for live fetch: never silently downgrade to cached/stale data.
         result.status = "rate_limited"
-        result.detail = _redact_secret(f"{type(exc).__name__}")
+        result.detail = _redact_secret(f"{type(exc).__name__}: {exc}")
+        result.provenance["token_configured"] = bool(token)
         return result
     except ProviderFetchError as exc:
-        cached = _use_cache(f"fetch_failed_using_cache: {type(exc).__name__}", status="cached")
-        if cached is not None:
-            return cached
+        # Fail closed for live fetch: never silently downgrade to cached/stale data.
         result.status = "failed"
-        result.detail = _redact_secret(f"{type(exc).__name__}")
+        result.detail = _redact_secret(f"{type(exc).__name__}: {exc}")
+        result.provenance["token_configured"] = bool(token)
         return result
     except Exception as exc:
         result.status = "failed"
