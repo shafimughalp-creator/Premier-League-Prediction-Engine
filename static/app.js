@@ -126,7 +126,7 @@
   function row(f) {
     return '<a class="fx" href="?page=match&amp;id=' + encodeURIComponent(f.id) +
       '" aria-label="' + esc(f.home) + " v " + esc(f.away) + '">' +
-      '<span class="time">' + esc(f.time) + '</span>' +
+      '<span class="time"><span class="fd">' + esc(f.dateDisplay || f.date || '') + '</span><span class="ft">' + esc(f.time || '') + '</span></span>' +
       '<div class="tm r th"><span>' + esc(f.home) + "</span>" + crest(f.home) + "</div>" +
       '<div class="tb">' + bar(f.chances) + "</div>" +
       '<div class="tm ta">' + crest(f.away) + "<span>" + esc(f.away) + "</span></div>" +
@@ -147,17 +147,54 @@
       ? l.map(row).join("")
       : '<p class="mut" style="padding:20px 0">No fixtures lean this way this week.</p>';
   }
+  function scheduleSummary() {
+    var fx = DATA.fixtures || [];
+    if (!fx.length) return "\u2014";
+    var dates = [];
+    var times = [];
+    fx.forEach(function (f) {
+      if (f.date) {
+        var d = new Date(f.date + "T00:00:00Z");
+        if (!isNaN(d.getTime())) dates.push(d.getTime());
+      }
+      if (f.time && String(f.time).toUpperCase() !== "TBC") times.push(String(f.time));
+    });
+    if (!dates.length) return "Dates TBC";
+    dates.sort(function (a,b){ return a-b; });
+    var uniq = dates.filter(function (v,i,a){ return i===0 || v!==a[i-1]; });
+    var fmt = function (ms, withYear) {
+      var d = new Date(ms);
+      var days = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+      var months = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+      var sm = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+      return {day: days[d.getUTCDay()], d: d.getUTCDate(), month: months[d.getUTCMonth()], sm: sm[d.getUTCMonth()], year: d.getUTCFullYear()};
+    };
+    var datePart;
+    if (uniq.length === 1) {
+      var x = fmt(uniq[0], true);
+      datePart = x.day + ", " + x.d + " " + x.month + " " + x.year;
+    } else {
+      var a = fmt(uniq[0], true), b = fmt(uniq[uniq.length-1], true);
+      if (a.year === b.year && a.month === b.month) datePart = a.d + "\u2013" + b.d + " " + a.month + " " + a.year;
+      else if (a.year === b.year) datePart = a.d + " " + a.sm + " \u2013 " + b.d + " " + b.sm + " " + b.year;
+      else datePart = a.d + " " + a.sm + " " + a.year + " \u2013 " + b.d + " " + b.sm + " " + b.year;
+    }
+    var ut = times.filter(function (v,i,a){ return a.indexOf(v)===i; }).sort();
+    if (ut.length === 1) return datePart + " \u00b7 " + ut[0];
+    if (ut.length > 1) return datePart + " \u00b7 Multiple kick-off times";
+    return datePart;
+  }
+
   function week() {
     var c = function (k) {
       return k === "all" ? DATA.fixtures.length : DATA.fixtures.filter(function (f) {
         return f.pick === k;
       }).length;
     };
-    var kickoff = DATA.fixtures && DATA.fixtures[0] ? DATA.fixtures[0].time : "";
     return head(
       "Matchweek " + DATA.meta.matchweek + " \u00b7 " + DATA.meta.season,
       "Matchweek " + DATA.meta.matchweek,
-      DATA.meta.dateLong + " \u00b7 all kick-offs " + kickoff
+      scheduleSummary()
     ) +
       '<div class="chips" role="group" aria-label="Filter fixtures">' +
       [["all", "All"], ["home", "Home wins"], ["draw", "Draws"], ["away", "Away wins"]]

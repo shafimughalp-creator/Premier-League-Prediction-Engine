@@ -594,20 +594,41 @@ def build() -> dict:
     for position, entry in enumerate(table, start=1):
         entry["position"] = position
 
+    def _fixture_display_date(date_str: str) -> str:
+        s = str(date_str or "").strip()
+        if not s:
+            return "Date TBC"
+        try:
+            d = date.fromisoformat(s[:10])
+        except Exception:
+            return "Date TBC"
+        return f"{d.strftime('%a')} {d.day} {d.strftime('%b')} {d.year}"
+
     def _fixture_display_time(time_str: str) -> str:
         t = str(time_str or "").strip()
-        return t if t else "TBC"
+        if not t or t.lower() in {"nan", "none", "nat", "tbc", "tbd"}:
+            return "TBC"
+        parts = t.split(":")
+        if len(parts) >= 2 and parts[0].isdigit() and parts[1].isdigit():
+            hh, mm = int(parts[0]), int(parts[1])
+            if 0 <= hh <= 23 and 0 <= mm <= 59:
+                return f"{hh:02d}:{mm:02d}"
+        return "TBC"
 
     fixtures = []
     for r in store_rows:
         fid = str(r.get("fixture_id") or "").strip()
         mid = str(r.get("match_id") or "").strip()
         pred = pred_by_fixture_id.get(fid) or pred_by_match_id.get(mid)
+        date_iso = str(r.get("date") or "").strip()
+        time_display = _fixture_display_time(r.get("time", ""))
         base = {
-            "id": mid or fid or f"{r.get('date','')}_{r.get('home_team','')}_{r.get('away_team','')}",
+            "id": mid or fid or f"{date_iso}_{r.get('home_team','')}_{r.get('away_team','')}",
             "fixtureId": fid,
-            "date": r.get("date") or "",
-            "time": _fixture_display_time(r.get("time", "")),
+            "date": date_iso,
+            "dateDisplay": _fixture_display_date(date_iso),
+            "time": time_display,
+            "dateTimeDisplay": f"{_fixture_display_date(date_iso)} · {time_display}" if _fixture_display_date(date_iso) != "Date TBC" else f"Date TBC · {time_display}",
             "home": r["home_team"],
             "away": r["away_team"],
             "season": r.get("season") or SEASON_LABEL,

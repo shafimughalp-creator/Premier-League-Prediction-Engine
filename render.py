@@ -59,6 +59,44 @@ def kickoff() -> str:
     return DATA["fixtures"][0]["time"] if DATA["fixtures"] else "\u2014"
 
 
+def fixture_schedule_summary() -> str:
+    fixtures = DATA.get("fixtures") or []
+    if not fixtures:
+        return "\u2014"
+    dates = []
+    times = []
+    for f in fixtures:
+        d = str(f.get("date") or "").strip()
+        t = str(f.get("time") or "").strip()
+        if d:
+            try:
+                dates.append(date.fromisoformat(d[:10]))
+            except Exception:
+                pass
+        if t and t.upper() != "TBC":
+            times.append(t)
+    if not dates:
+        return "Dates TBC"
+    uniq_dates = sorted(set(dates))
+    if len(uniq_dates) == 1:
+        d = uniq_dates[0]
+        date_part = f"{d.strftime('%A')}, {d.day} {d.strftime('%B')} {d.year}"
+    else:
+        a, b = uniq_dates[0], uniq_dates[-1]
+        if a.year == b.year and a.month == b.month:
+            date_part = f"{a.day}\u2013{b.day} {a.strftime('%B')} {a.year}"
+        elif a.year == b.year:
+            date_part = f"{a.day} {a.strftime('%b')} \u2013 {b.day} {b.strftime('%b')} {b.year}"
+        else:
+            date_part = f"{a.day} {a.strftime('%b')} {a.year} \u2013 {b.day} {b.strftime('%b')} {b.year}"
+    uniq_times = sorted(set(times))
+    if len(uniq_times) == 1:
+        return f"{date_part} \u00b7 {uniq_times[0]}"
+    if uniq_times:
+        return f"{date_part} \u00b7 Multiple kick-off times"
+    return date_part
+
+
 def season() -> str:
     return DATA["meta"]["season"]
 
@@ -173,7 +211,8 @@ def row(fixture) -> str:
     return (
         f'<a class="fx" href="{match_url(f)}" data-pick="{esc(pick) if has_pick else ""}" '
         f'aria-label="{esc(f["home"])} v {esc(f["away"])}">'
-        f'<span class="time">{esc(f["time"])}</span>'
+        f'<span class="time"><span class="fd">{esc(f.get("dateDisplay") or f.get("date",""))}</span>'
+        f'<span class="ft">{esc(f.get("time") or "")}</span></span>'
         f'<div class="tm r th"><span>{esc(f["home"])}</span>{crest(f["home"])}</div>'
         f'<div class="tb">{bar(f.get("chances"))}</div>'
         f'<div class="tm ta">{crest(f["away"])}<span>{esc(f["away"])}</span></div>'
@@ -222,7 +261,7 @@ def overview() -> str:
             + crest(f0["away"], 84)
             + '</div><div><div class="eye">Featured fixture</div>'
             + f"<h2>{nm(f0['home'])} v {nm(f0['away'])}</h2>"
-            + f'<p class="meta">{DATA["meta"]["dateLong"]} \u00b7 {f0["time"]} kick-off \u00b7 Premier League</p></div></div>'
+            + f'<p class="meta">{esc(f0.get("dateDisplay") or f0.get("date",""))} \u00b7 {esc(f0.get("time") or "TBC")} kick-off \u00b7 Premier League</p></div></div>'
             + bar(f0["chances"], True)
             + f'<a class="btn" href="{match_url(f0)}">See the full read</a></section>'
         )
@@ -277,7 +316,7 @@ def week(filter_key: str = "all") -> str:
         head(
             f"Matchweek {matchweek()} \u00b7 {season()}",
             f"Matchweek {matchweek()}",
-            DATA["meta"]["dateLong"] + f" \u00b7 all kick-offs {kickoff()}",
+            fixture_schedule_summary(),
         )
         + f'<div class="chips" role="group" aria-label="Filter fixtures">{chips_html}</div>'
         + f'<div id="wl">{week_list(filter_key)}</div>'
@@ -359,7 +398,7 @@ def match(fixture_id: str) -> str:
         '<div class="mh"><div class="mt">'
         + crest(f["home"], 64)
         + f"<div><strong>{nm(f['home'])}</strong><small>{home_rank} \u00b7 {H['points']} pts</small></div></div>"
-        + f'<div class="mc"><b>Matchweek {matchweek()}</b><br>{DATA["meta"]["dateLong"]}<br>{f["time"]} kick-off</div>'
+        + f'<div class="mc"><b>Matchweek {matchweek()}</b><br>{esc(f.get("dateDisplay") or f.get("date",""))}<br>{esc(f.get("time") or "TBC")} kick-off</div>'
         + f'<div class="mt r"><div><strong>{nm(f["away"])}</strong><small>{away_rank} \u00b7 {A["points"]} pts</small></div>'
         + crest(f["away"], 64)
         + "</div></div>"
@@ -604,7 +643,7 @@ def shell(page: str = "overview", fixture_id: str | None = None, filter_key: str
         '<div class="sec">Football</div>'
         f'<nav class="nav" id="nav" aria-label="Sections">{nav_html}</nav>'
         '<div class="sidebot"><div class="wk"><b>This weekend</b>'
-        + f"{len(DATA['fixtures'])} fixtures \u00b7 {short_date()} \u00b7 {kickoff()}</div>"
+        + f"{len(DATA['fixtures'])} fixtures \u00b7 {fixture_schedule_summary()}</div>"
         + f'<p class="fresh" id="fresh">Results up to {cutoff_date()}</p></div></aside>'
         '<div class="sbd" id="sbd"></div>'
         '<main id="main" tabindex="-1">'
