@@ -53,6 +53,8 @@ jobs:
       - name: Synchronise official final results
         # Exits non-zero only when no provider is usable; the existing result
         # store is preserved in that case and the job is marked failed.
+        env:
+          FOOTBALL_DATA_ORG_TOKEN: ${{ secrets.FOOTBALL_DATA_ORG_TOKEN }}
         run: python -m src.results.sync --fetch --json
 
       - name: Evaluate snapshots and rebuild aggregates

@@ -446,6 +446,7 @@ def test_small_outstanding_remainder_of_a_matchweek_is_selected(tmp_path):
 
 def test_matchweek_advances_once_its_fixtures_are_resolved(tmp_path):
     """When every MW11 fixture is resolved the view moves to MW12."""
+    nl = pd.Timestamp("2026-11-20 12:00")
     payload = [_fixture(home, away, date="2026-11-07", round_="Matchday 11")
                for home, away in [("Arsenal FC", "Liverpool FC"),
                                   ("Chelsea FC", "Manchester City FC")]]
@@ -453,10 +454,11 @@ def test_matchweek_advances_once_its_fixtures_are_resolved(tmp_path):
                 for home, away in [("Everton FC", "Newcastle United FC"),
                                    ("Tottenham Hotspur FC", "Aston Villa FC"),
                                    ("Hull City AFC", "Fulham FC")]]
-    _sync(tmp_path, _raw(tmp_path, payload))
+    _sync(tmp_path, _raw(tmp_path, payload), now_london=nl)
     # The 2026-11-19 rows are now before the last completed match: resolved.
     view = fixture_sync.upcoming(matches=_matches(),
-                                 store_path=tmp_path / "upcoming.csv")
+                                 store_path=tmp_path / "upcoming.csv",
+                                 now_london=nl)
 
     assert view["matchweek"].eq(12).all()
     assert len(view) == 3
@@ -464,6 +466,7 @@ def test_matchweek_advances_once_its_fixtures_are_resolved(tmp_path):
 
 def test_cancelled_fixture_does_not_hold_the_matchweek_open(tmp_path):
     """A confirmed cancellation is terminal: it neither plays nor blocks MW12."""
+    nl = pd.Timestamp("2026-11-20 12:00")
     payload = [_fixture("Arsenal FC", "Liverpool FC", date="2026-11-21",
                         round_="Matchday 11", status="CANCELLED")]
     payload += [_fixture(home, away, date="2026-11-28", round_="Matchday 12")
@@ -472,9 +475,10 @@ def test_cancelled_fixture_does_not_hold_the_matchweek_open(tmp_path):
                                    ("Crystal Palace FC", "Aston Villa FC"),
                                    ("Nottingham Forest FC", "Sunderland AFC"),
                                    ("Fulham FC", "Ipswich Town FC")]]
-    result = _sync(tmp_path, _raw(tmp_path, payload))
+    result = _sync(tmp_path, _raw(tmp_path, payload), now_london=nl)
     view = fixture_sync.upcoming(matches=_matches(),
-                                 store_path=tmp_path / "upcoming.csv")
+                                 store_path=tmp_path / "upcoming.csv",
+                                 now_london=nl)
 
     assert result["counts"]["cancelled"] == 1
     assert len(view) == 5

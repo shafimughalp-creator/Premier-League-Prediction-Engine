@@ -518,11 +518,7 @@ def _parse_football_data_org_v4(payload: Any, cutoff: pd.Timestamp) -> tuple[lis
             except Exception:
                 rejected.append({"source": PRIMARY_PROVIDER, "home": home, "away": away, "reason": "invalid matchday", "provider_match_id": mid})
                 continue
-        if status == "completed":
-            skipped += 1
-            # keep completed rows out of upcoming store but do not fail payload
-            continue
-        if pd.notna(date) and date <= cutoff:
+        if status != "completed" and pd.notna(date) and date <= cutoff:
             skipped += 1
             continue
         round_value = f"Matchday {int(matchday)}" if matchday not in (None, "") else match.get("stage")

@@ -258,6 +258,62 @@ def parse_openfootball_results(payload: object) -> tuple[list[dict], list[dict]]
     return rows, rejected
 
 
+def parse_football_data_org_v4_results(
+    payload: object, season_code: str = config.CURRENT_SEASON
+) -> tuple[list[dict], list[dict]]:
+    """Extract official final results from football-data.org v4 payload.
+
+    This is authoritative for completed fixtures and includes matchday/status
+    that may be missing from legacy E0 CSV feeds.
+    """
+    rows: list[dict] = []
+    rejected: list[dict] = []
+    if not isinstance(payload, dict) or not isinstance(payload.get("matches"), list):
+        return rows, [{"reason": "football-data.org v4 payload has no 'matches' list"}]
+    for match in payload["matches"]:
+        if not isinstance(match, dict):
+            continue
+        status = str(match.get("status") or "").upper()
+        if status not in {"FINISHED", "AWARDED"}:
+            continue
+        score = match.get("score") or {}
+        ft = score.get("fullTime") if isinstance(score, dict) else {}
+        goals_home = _score(ft.get("home") if isinstance(ft, dict) else None)
+        goals_away = _score(ft.get("away") if isinstance(ft, dict) else None)
+        if goals_home is None or goals_away is None:
+            continue
+        home = processing.normalize_team((match.get("homeTeam") or {}).get("name"))
+        away = processing.normalize_team((match.get("awayTeam") or {}).get("name"))
+        if not home or not away:
+            rejected.append({"fixture": f"{home} vs {away}", "reason": "missing team"})
+            continue
+        date = fixture_sync._parse_date(match.get("utcDate"))
+        if pd.isna(date):
+            rejected.append({"fixture": f"{home} vs {away}", "reason": "unparseable date"})
+            continue
+        time_text = fixture_sync._normalise_time(pd.Timestamp(match.get("utcDate")).strftime("%H:%M") if match.get("utcDate") else None)
+        matchweek = match.get("matchday")
+        try:
+            matchweek = int(matchweek) if matchweek is not None else None
+        except Exception:
+            matchweek = None
+        rows.append({
+            "fixture_id": f"{season_code}:{home}:{away}",
+            "season_code": season_code,
+            "season": config.SEASONS.get(season_code, season_code),
+            "matchweek": matchweek,
+            "date": str(pd.Timestamp(date).date()),
+            "time": time_text or "15:00",
+            "home_team": home,
+            "away_team": away,
+            "goals_home": goals_home,
+            "goals_away": goals_away,
+            "actual_outcome": _outcome(goals_home, goals_away),
+            "source": SOURCE_FOOTBALL_DATA,
+        })
+    return rows, rejected
+
+
 def _candidate_map(rows: list[dict], source: str) -> tuple[dict[str, dict], list[dict]]:
     """Deduplicate one source's rows; conflicts are flagged, not guessed."""
     candidates: dict[str, dict] = {}
@@ -315,6 +371,25 @@ def sync(
         authoritative.update(candidates)
 
     for code in season_codes:
+        season_label = config.SEASONS.get(code, code).replace("/", "-")
+        v4_path = directory / f"football_data_org_PL_{season_label}.json"
+        if not v4_path.exists():
+            # also try current season default naming
+            v4_path = directory / f"football_data_org_PL_{_season_slug(code)}.json"
+        if v4_path.exists():
+            try:
+                payload = json.loads(v4_path.read_text(encoding="utf-8"))
+            except (json.JSONDecodeError, OSError) as exc:
+                log.warning("football-data.org v4 payload unreadable: %s", exc)
+                payload = None
+            if isinstance(payload, dict):
+                rows, rejected_rows = parse_football_data_org_v4_results(payload, code)
+                rejected.extend(rejected_rows)
+                candidates, source_conflicts = _candidate_map(rows, SOURCE_FOOTBALL_DATA)
+                conflicts.extend(source_conflicts)
+                authoritative.update(candidates)
+
+    for code in season_codes:
         payload_path = directory / f"openfootball_{_season_slug(code)}.json"
         if not payload_path.exists():
             continue
@@ -367,7 +442,7 @@ def sync(
         if fixture_id not in results:
             record = {
                 **candidate,
-                "matchweek": resolve_week(candidate),
+                "matchweek": resolve_week(candidate) or candidate.get("matchweek"),
                 "status": STATUS_COMPLETED,
                 "first_synced_at": moment,
                 "last_synced_at": moment,
@@ -404,7 +479,7 @@ def sync(
             report["source_upgrades"] += 1
             continue
         if record.get("matchweek") is None:
-            week = resolve_week(candidate)
+            week = resolve_week(candidate) or candidate.get("matchweek")
             if week is not None:
                 record["matchweek"] = week
                 record["last_synced_at"] = moment
@@ -443,6 +518,11 @@ def main(argv: list[str] | None = None) -> int:
                 acquisition.download_openfootball(f"20{code[:2]}-{code[2:]}", force=True)
             except Exception as exc:  # keep cached copies usable
                 log.warning("download failed for %s: %s", code, exc)
+            try:
+                from src.data import fixture_providers
+                fixture_providers.fetch_football_data_org_v4(fetch=True)
+            except Exception as exc:
+                log.warning("football-data.org v4 download failed for %s: %s", code, exc)
     report = sync(seasons=args.seasons)
     if args.json:
         print(json.dumps(report, indent=2))
