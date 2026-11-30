@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-11-30T07:25:49+00:00",
+  "updated_at": "2026-11-30T19:02:33+00:00",
   "snapshots": {
     "2627:Aston Villa:Sunderland": {
       "fixture_id": "2627:Aston Villa:Sunderland",
@@ -782,21 +782,34 @@
       "away_team": "Everton",
       "kickoff_at": "2026-12-02T20:15:00+00:00",
       "created_at": "2026-11-30T07:25:49+00:00",
-      "updated_at": "2026-11-30T07:25:49+00:00",
+      "updated_at": "2026-11-30T19:02:33+00:00",
       "status": "pre_match",
       "locked_at_creation": false,
       "eligible": {
-        "prob_home": 0.5023460610033676,
-        "prob_draw": 0.25053534579789005,
-        "prob_away": 0.2471185931987424,
+        "prob_home": 0.5248665472306845,
+        "prob_draw": 0.2436430230901371,
+        "prob_away": 0.2314904296791784,
         "predicted": "H",
         "model_id": "epl-20261113-1478e7d5",
         "model_variant": "no_odds",
         "has_odds": false,
-        "prediction_created_at": "2026-11-30T07:25:47+00:00",
+        "prediction_created_at": "2026-11-30T19:02:33+00:00",
         "prediction_status": "pre_match"
       },
-      "revisions": []
+      "revisions": [
+        {
+          "prob_home": 0.5023460610033676,
+          "prob_draw": 0.25053534579789005,
+          "prob_away": 0.2471185931987424,
+          "predicted": "H",
+          "model_id": "epl-20261113-1478e7d5",
+          "model_variant": "no_odds",
+          "has_odds": false,
+          "prediction_created_at": "2026-11-30T07:25:47+00:00",
+          "prediction_status": "pre_match",
+          "superseded_at": "2026-11-30T19:02:33+00:00"
+        }
+      ]
     },
     "2627:Bournemouth:Brighton": {
       "fixture_id": "2627:Bournemouth:Brighton",
@@ -807,21 +820,34 @@
       "away_team": "Brighton",
       "kickoff_at": "2026-12-02T20:15:00+00:00",
       "created_at": "2026-11-30T07:25:49+00:00",
-      "updated_at": "2026-11-30T07:25:49+00:00",
+      "updated_at": "2026-11-30T19:02:33+00:00",
       "status": "pre_match",
       "locked_at_creation": false,
       "eligible": {
-        "prob_home": 0.40475458590949304,
-        "prob_draw": 0.2980532956759676,
-        "prob_away": 0.29719211841453924,
+        "prob_home": 0.3902565242882558,
+        "prob_draw": 0.3094951714193594,
+        "prob_away": 0.3002483042923847,
         "predicted": "H",
         "model_id": "epl-20261113-1478e7d5",
         "model_variant": "no_odds",
         "has_odds": false,
-        "prediction_created_at": "2026-11-30T07:25:47+00:00",
+        "prediction_created_at": "2026-11-30T19:02:33+00:00",
         "prediction_status": "pre_match"
       },
-      "revisions": []
+      "revisions": [
+        {
+          "prob_home": 0.40475458590949304,
+          "prob_draw": 0.2980532956759676,
+          "prob_away": 0.29719211841453924,
+          "predicted": "H",
+          "model_id": "epl-20261113-1478e7d5",
+          "model_variant": "no_odds",
+          "has_odds": false,
+          "prediction_created_at": "2026-11-30T07:25:47+00:00",
+          "prediction_status": "pre_match",
+          "superseded_at": "2026-11-30T19:02:33+00:00"
+        }
+      ]
     },
     "2627:Brentford:Arsenal": {
       "fixture_id": "2627:Brentford:Arsenal",
@@ -832,21 +858,34 @@
       "away_team": "Arsenal",
       "kickoff_at": "2026-12-02T20:15:00+00:00",
       "created_at": "2026-11-30T07:25:49+00:00",
-      "updated_at": "2026-11-30T07:25:49+00:00",
+      "updated_at": "2026-11-30T19:02:33+00:00",
       "status": "pre_match",
       "locked_at_creation": false,
       "eligible": {
-        "prob_home": 0.3492147450986983,
-        "prob_draw": 0.22938704588413136,
-        "prob_away": 0.4213982090171703,
+        "prob_home": 0.35705274006724197,
+        "prob_draw": 0.22286908245903475,
+        "prob_away": 0.42007817747372334,
         "predicted": "A",
         "model_id": "epl-20261113-1478e7d5",
         "model_variant": "no_odds",
         "has_odds": false,
-        "prediction_created_at": "2026-11-30T07:25:47+00:00",
+        "prediction_created_at": "2026-11-30T19:02:33+00:00",
         "prediction_status": "pre_match"
       },
-      "revisions": []
+      "revisions": [
+        {
+          "prob_home": 0.3492147450986983,
+          "prob_draw": 0.22938704588413136,
+          "prob_away": 0.4213982090171703,
+          "predicted": "A",
+          "model_id": "epl-20261113-1478e7d5",
+          "model_variant": "no_odds",
+          "has_odds": false,
+          "prediction_created_at": "2026-11-30T07:25:47+00:00",
+          "prediction_status": "pre_match",
+          "superseded_at": "2026-11-30T19:02:33+00:00"
+        }
+      ]
     },
     "2627:Chelsea:Crystal Palace": {
       "fixture_id": "2627:Chelsea:Crystal Palace",
@@ -857,21 +896,34 @@
       "away_team": "Crystal Palace",
       "kickoff_at": "2026-12-02T19:30:00+00:00",
       "created_at": "2026-11-30T07:25:49+00:00",
-      "updated_at": "2026-11-30T07:25:49+00:00",
+      "updated_at": "2026-11-30T19:02:33+00:00",
       "status": "pre_match",
       "locked_at_creation": false,
       "eligible": {
-        "prob_home": 0.5831559932380425,
-        "prob_draw": 0.24760249598069353,
-        "prob_away": 0.16924151078126395,
+        "prob_home": 0.5418002650482262,
+        "prob_draw": 0.2737204433183477,
+        "prob_away": 0.18447929163342605,
         "predicted": "H",
         "model_id": "epl-20261113-1478e7d5",
         "model_variant": "no_odds",
         "has_odds": false,
-        "prediction_created_at": "2026-11-30T07:25:47+00:00",
+        "prediction_created_at": "2026-11-30T19:02:33+00:00",
         "prediction_status": "pre_match"
       },
-      "revisions": []
+      "revisions": [
+        {
+          "prob_home": 0.5831559932380425,
+          "prob_draw": 0.24760249598069353,
+          "prob_away": 0.16924151078126395,
+          "predicted": "H",
+          "model_id": "epl-20261113-1478e7d5",
+          "model_variant": "no_odds",
+          "has_odds": false,
+          "prediction_created_at": "2026-11-30T07:25:47+00:00",
+          "prediction_status": "pre_match",
+          "superseded_at": "2026-11-30T19:02:33+00:00"
+        }
+      ]
     },
     "2627:Coventry:Ipswich": {
       "fixture_id": "2627:Coventry:Ipswich",
@@ -882,21 +934,34 @@
       "away_team": "Ipswich",
       "kickoff_at": "2026-12-01T20:00:00+00:00",
       "created_at": "2026-11-30T07:25:49+00:00",
-      "updated_at": "2026-11-30T07:25:49+00:00",
+      "updated_at": "2026-11-30T19:02:33+00:00",
       "status": "pre_match",
       "locked_at_creation": false,
       "eligible": {
-        "prob_home": 0.5573810882052047,
-        "prob_draw": 0.26694662419177845,
-        "prob_away": 0.17567228760301684,
+        "prob_home": 0.532389178178985,
+        "prob_draw": 0.2922847605830359,
+        "prob_away": 0.1753260612379791,
         "predicted": "H",
         "model_id": "epl-20261113-1478e7d5",
         "model_variant": "no_odds",
         "has_odds": false,
-        "prediction_created_at": "2026-11-30T07:25:47+00:00",
+        "prediction_created_at": "2026-11-30T19:02:33+00:00",
         "prediction_status": "pre_match"
       },
-      "revisions": []
+      "revisions": [
+        {
+          "prob_home": 0.5573810882052047,
+          "prob_draw": 0.26694662419177845,
+          "prob_away": 0.17567228760301684,
+          "predicted": "H",
+          "model_id": "epl-20261113-1478e7d5",
+          "model_variant": "no_odds",
+          "has_odds": false,
+          "prediction_created_at": "2026-11-30T07:25:47+00:00",
+          "prediction_status": "pre_match",
+          "superseded_at": "2026-11-30T19:02:33+00:00"
+        }
+      ]
     },
     "2627:Hull:Nott'm Forest": {
       "fixture_id": "2627:Hull:Nott'm Forest",
@@ -907,21 +972,34 @@
       "away_team": "Nott'm Forest",
       "kickoff_at": "2026-12-02T19:30:00+00:00",
       "created_at": "2026-11-30T07:25:49+00:00",
-      "updated_at": "2026-11-30T07:25:49+00:00",
+      "updated_at": "2026-11-30T19:02:33+00:00",
       "status": "pre_match",
       "locked_at_creation": false,
       "eligible": {
-        "prob_home": 0.35005394764971426,
-        "prob_draw": 0.27385523967043096,
-        "prob_away": 0.3760908126798547,
-        "predicted": "A",
+        "prob_home": 0.3677095304482587,
+        "prob_draw": 0.28569429139903024,
+        "prob_away": 0.3465961781527111,
+        "predicted": "H",
         "model_id": "epl-20261113-1478e7d5",
         "model_variant": "no_odds",
         "has_odds": false,
-        "prediction_created_at": "2026-11-30T07:25:47+00:00",
+        "prediction_created_at": "2026-11-30T19:02:33+00:00",
         "prediction_status": "pre_match"
       },
-      "revisions": []
+      "revisions": [
+        {
+          "prob_home": 0.35005394764971426,
+          "prob_draw": 0.27385523967043096,
+          "prob_away": 0.3760908126798547,
+          "predicted": "A",
+          "model_id": "epl-20261113-1478e7d5",
+          "model_variant": "no_odds",
+          "has_odds": false,
+          "prediction_created_at": "2026-11-30T07:25:47+00:00",
+          "prediction_status": "pre_match",
+          "superseded_at": "2026-11-30T19:02:33+00:00"
+        }
+      ]
     },
     "2627:Liverpool:Sunderland": {
       "fixture_id": "2627:Liverpool:Sunderland",
@@ -932,21 +1010,34 @@
       "away_team": "Sunderland",
       "kickoff_at": "2026-12-02T19:30:00+00:00",
       "created_at": "2026-11-30T07:25:49+00:00",
-      "updated_at": "2026-11-30T07:25:49+00:00",
+      "updated_at": "2026-11-30T19:02:33+00:00",
       "status": "pre_match",
       "locked_at_creation": false,
       "eligible": {
-        "prob_home": 0.6626987842923965,
-        "prob_draw": 0.21556466658674286,
-        "prob_away": 0.12173654912086068,
+        "prob_home": 0.6458138977196276,
+        "prob_draw": 0.23598807141805328,
+        "prob_away": 0.1181980308623191,
         "predicted": "H",
         "model_id": "epl-20261113-1478e7d5",
         "model_variant": "no_odds",
         "has_odds": false,
-        "prediction_created_at": "2026-11-30T07:25:47+00:00",
+        "prediction_created_at": "2026-11-30T19:02:33+00:00",
         "prediction_status": "pre_match"
       },
-      "revisions": []
+      "revisions": [
+        {
+          "prob_home": 0.6626987842923965,
+          "prob_draw": 0.21556466658674286,
+          "prob_away": 0.12173654912086068,
+          "predicted": "H",
+          "model_id": "epl-20261113-1478e7d5",
+          "model_variant": "no_odds",
+          "has_odds": false,
+          "prediction_created_at": "2026-11-30T07:25:47+00:00",
+          "prediction_status": "pre_match",
+          "superseded_at": "2026-11-30T19:02:33+00:00"
+        }
+      ]
     },
     "2627:Man City:Leeds": {
       "fixture_id": "2627:Man City:Leeds",
@@ -957,21 +1048,34 @@
       "away_team": "Leeds",
       "kickoff_at": "2026-12-02T19:30:00+00:00",
       "created_at": "2026-11-30T07:25:49+00:00",
-      "updated_at": "2026-11-30T07:25:49+00:00",
+      "updated_at": "2026-11-30T19:02:33+00:00",
       "status": "pre_match",
       "locked_at_creation": false,
       "eligible": {
-        "prob_home": 0.6335836508749729,
-        "prob_draw": 0.18865511132281534,
-        "prob_away": 0.1777612378022118,
+        "prob_home": 0.6236001948331189,
+        "prob_draw": 0.20853334843067858,
+        "prob_away": 0.16786645673620254,
         "predicted": "H",
         "model_id": "epl-20261113-1478e7d5",
         "model_variant": "no_odds",
         "has_odds": false,
-        "prediction_created_at": "2026-11-30T07:25:47+00:00",
+        "prediction_created_at": "2026-11-30T19:02:33+00:00",
         "prediction_status": "pre_match"
       },
-      "revisions": []
+      "revisions": [
+        {
+          "prob_home": 0.6335836508749729,
+          "prob_draw": 0.18865511132281534,
+          "prob_away": 0.1777612378022118,
+          "predicted": "H",
+          "model_id": "epl-20261113-1478e7d5",
+          "model_variant": "no_odds",
+          "has_odds": false,
+          "prediction_created_at": "2026-11-30T07:25:47+00:00",
+          "prediction_status": "pre_match",
+          "superseded_at": "2026-11-30T19:02:33+00:00"
+        }
+      ]
     },
     "2627:Newcastle:Man United": {
       "fixture_id": "2627:Newcastle:Man United",
@@ -982,21 +1086,34 @@
       "away_team": "Man United",
       "kickoff_at": "2026-12-02T20:15:00+00:00",
       "created_at": "2026-11-30T07:25:49+00:00",
-      "updated_at": "2026-11-30T07:25:49+00:00",
+      "updated_at": "2026-11-30T19:02:33+00:00",
       "status": "pre_match",
       "locked_at_creation": false,
       "eligible": {
-        "prob_home": 0.3744368419811811,
-        "prob_draw": 0.254984418773771,
-        "prob_away": 0.37057873924504803,
+        "prob_home": 0.3898705933367738,
+        "prob_draw": 0.2911051913705001,
+        "prob_away": 0.319024215292726,
         "predicted": "H",
         "model_id": "epl-20261113-1478e7d5",
         "model_variant": "no_odds",
         "has_odds": false,
-        "prediction_created_at": "2026-11-30T07:25:47+00:00",
+        "prediction_created_at": "2026-11-30T19:02:33+00:00",
         "prediction_status": "pre_match"
       },
-      "revisions": []
+      "revisions": [
+        {
+          "prob_home": 0.3744368419811811,
+          "prob_draw": 0.254984418773771,
+          "prob_away": 0.37057873924504803,
+          "predicted": "H",
+          "model_id": "epl-20261113-1478e7d5",
+          "model_variant": "no_odds",
+          "has_odds": false,
+          "prediction_created_at": "2026-11-30T07:25:47+00:00",
+          "prediction_status": "pre_match",
+          "superseded_at": "2026-11-30T19:02:33+00:00"
+        }
+      ]
     },
     "2627:Tottenham:Fulham": {
       "fixture_id": "2627:Tottenham:Fulham",
@@ -1007,21 +1124,34 @@
       "away_team": "Fulham",
       "kickoff_at": "2026-12-03T20:00:00+00:00",
       "created_at": "2026-11-30T07:25:49+00:00",
-      "updated_at": "2026-11-30T07:25:49+00:00",
+      "updated_at": "2026-11-30T19:02:33+00:00",
       "status": "pre_match",
       "locked_at_creation": false,
       "eligible": {
-        "prob_home": 0.44834415332666044,
-        "prob_draw": 0.21608929395532198,
-        "prob_away": 0.33556655271801766,
+        "prob_home": 0.4385140068912328,
+        "prob_draw": 0.24020103620081354,
+        "prob_away": 0.3212849569079537,
         "predicted": "H",
         "model_id": "epl-20261113-1478e7d5",
         "model_variant": "no_odds",
         "has_odds": false,
-        "prediction_created_at": "2026-11-30T07:25:47+00:00",
+        "prediction_created_at": "2026-11-30T19:02:33+00:00",
         "prediction_status": "pre_match"
       },
-      "revisions": []
+      "revisions": [
+        {
+          "prob_home": 0.44834415332666044,
+          "prob_draw": 0.21608929395532198,
+          "prob_away": 0.33556655271801766,
+          "predicted": "H",
+          "model_id": "epl-20261113-1478e7d5",
+          "model_variant": "no_odds",
+          "has_odds": false,
+          "prediction_created_at": "2026-11-30T07:25:47+00:00",
+          "prediction_status": "pre_match",
+          "superseded_at": "2026-11-30T19:02:33+00:00"
+        }
+      ]
     }
   }
 }
