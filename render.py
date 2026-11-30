@@ -552,13 +552,14 @@ def results_page(mw=None) -> str:
 # shell
 # --------------------------------------------------------------------------
 
-NAV = [
-    ("ov", "top", "?page=overview", "Premier League"),
-    ("ov2", "sub", "?page=overview", "Overview"),
-    ("week", "sub", "?page=week", f"Matchweek {matchweek()}"),
-    ("table", "sub", "?page=table", "Table"),
-    ("results", "sub", "?page=results", "Results"),
-]
+def nav_items() -> list[tuple[str, str, str, str]]:
+    return [
+        ("ov", "top", "?page=overview", "Premier League"),
+        ("ov2", "sub", "?page=overview", "Overview"),
+        ("week", "sub", "?page=week", f"Matchweek {matchweek()}"),
+        ("table", "sub", "?page=table", "Table"),
+        ("results", "sub", "?page=results", "Results"),
+    ]
 
 
 def _nav_class(route_key: str, data_r: str) -> str:
@@ -593,7 +594,7 @@ def shell(page: str = "overview", fixture_id: str | None = None, filter_key: str
     nav_html = "".join(
         f'<a class="{cls}{_nav_class(route_key, data_r).strip() and _nav_class(route_key, data_r)}" '
         f'href="{href}" data-r="{data_r}">{label}</a>'
-        for data_r, cls, href, label in NAV
+        for data_r, cls, href, label in nav_items()
     )
 
     html = (
