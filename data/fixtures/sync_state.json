@@ -1,80 +1,161 @@
 {
   "last_run": {
-    "started_at": "2026-11-30T19:02:24+00:00",
-    "finished_at": "2026-11-30T19:02:24+00:00",
-    "ok": false,
-    "status": "failed",
+    "started_at": "2026-12-01T02:08:52+00:00",
+    "finished_at": "2026-12-01T02:08:54+00:00",
+    "ok": true,
+    "status": "ok",
     "sources": {
       "football-data-org": {
-        "status": "missing",
-        "rows": 0,
+        "status": "downloaded",
+        "rows": 380,
         "role": "primary",
         "provider": "football-data-org",
         "url": "https://api.football-data.org/v4/competitions/PL/matches?season=2026",
-        "token_configured": false
+        "fetched_at": "2026-12-01T02:08:54+00:00",
+        "completeness": {
+          "payload_match_count": 380,
+          "result_set": {
+            "count": 380,
+            "first": "2026-08-21",
+            "last": "2027-05-30",
+            "played": 120
+          },
+          "competition": "PL",
+          "filters": {
+            "season": 2026
+          },
+          "parsed_rows": 380,
+          "rejected_rows": 0,
+          "skipped_completed_or_past": 0,
+          "unique_provider_ids": 380,
+          "resultSet_check": {
+            "resultSet_count": 380,
+            "resultSet_first": "2026-08-21",
+            "resultSet_last": "2027-05-30",
+            "resultSet_played": 120,
+            "matches_len": 380
+          },
+          "resultSet_ok": true,
+          "resultSet_reason": null
+        },
+        "http": {
+          "attempts": 1,
+          "rate_limited": false,
+          "status_code": 200,
+          "x_requests_available": "9"
+        },
+        "resultSet": {
+          "resultSet_count": 380,
+          "resultSet_first": "2026-08-21",
+          "resultSet_last": "2027-05-30",
+          "resultSet_played": 120,
+          "matches_len": 380
+        },
+        "cache_path": "/home/runner/work/Premier-League-Prediction-Engine/Premier-League-Prediction-Engine/data/raw/football_data_org_PL_2026-27.json",
+        "token_configured": true
       },
       "_strategy": {
         "strategy": "primary_only_no_automatic_fallback",
         "primary_provider": "football-data-org",
-        "primary_status": "missing",
-        "primary_rows": 0,
-        "selected_rows": 0,
+        "primary_status": "downloaded",
+        "primary_rows": 380,
+        "selected_rows": 380,
         "conflicts": []
       }
     },
     "counts": {
       "new": 0,
       "updated": 0,
-      "unchanged": 0,
+      "unchanged": 260,
       "postponed": 0,
       "cancelled": 0,
-      "completed": 0,
+      "completed": 130,
       "retained": 0,
       "duplicates": 0,
       "rejected": 0
     },
     "historical_skipped": 0,
-    "store_rows": 270,
+    "store_rows": 260,
     "upcoming_rows": 10,
-    "store_changed": false,
+    "store_changed": true,
     "rejected": [],
-    "error": "primary_missing; existing store preserved",
     "contract_version": "sync_outcome_provenance/v1",
-    "sync_outcome": "FAILURE",
+    "sync_outcome": "SUCCESS_COMPLETE",
     "sync_completed": true,
-    "source_commit_sha": "5260f983c5abe773a7730acfc68cfa65d571c2e1",
+    "source_commit_sha": "0dab24044172578e4e1791a9cc810e1caa71ed8a",
     "fixture_store_hashes": {
-      "upcoming_csv": "a3fc2bd23aaf40097a6264eb950d1baf2eaa26c1823931252698ae112e6ae5c0"
+      "upcoming_csv": "980d9ac0d6ecf3dca01a094eada65d5547a543a4d59b6c53925ee6a49f87c4d6"
     },
     "provider_provenance": {
       "sources": {
         "_strategy": {
           "strategy": "primary_only_no_automatic_fallback",
           "primary_provider": "football-data-org",
-          "primary_status": "missing",
-          "primary_rows": 0,
-          "selected_rows": 0,
+          "primary_status": "downloaded",
+          "primary_rows": 380,
+          "selected_rows": 380,
           "conflicts": []
         },
         "football-data-org": {
-          "status": "missing",
-          "rows": 0,
+          "status": "downloaded",
+          "rows": 380,
           "role": "primary",
           "provider": "football-data-org",
           "url": "https://api.football-data.org/v4/competitions/PL/matches?season=2026",
-          "token_configured": false
+          "fetched_at": "2026-12-01T02:08:54+00:00",
+          "completeness": {
+            "payload_match_count": 380,
+            "result_set": {
+              "count": 380,
+              "first": "2026-08-21",
+              "last": "2027-05-30",
+              "played": 120
+            },
+            "competition": "PL",
+            "filters": {
+              "season": 2026
+            },
+            "parsed_rows": 380,
+            "rejected_rows": 0,
+            "skipped_completed_or_past": 0,
+            "unique_provider_ids": 380,
+            "resultSet_check": {
+              "resultSet_count": 380,
+              "resultSet_first": "2026-08-21",
+              "resultSet_last": "2027-05-30",
+              "resultSet_played": 120,
+              "matches_len": 380
+            },
+            "resultSet_ok": true,
+            "resultSet_reason": null
+          },
+          "http": {
+            "attempts": 1,
+            "rate_limited": false,
+            "status_code": 200,
+            "x_requests_available": "9"
+          },
+          "resultSet": {
+            "resultSet_count": 380,
+            "resultSet_first": "2026-08-21",
+            "resultSet_last": "2027-05-30",
+            "resultSet_played": 120,
+            "matches_len": 380
+          },
+          "cache_path": "/home/runner/work/Premier-League-Prediction-Engine/Premier-League-Prediction-Engine/data/raw/football_data_org_PL_2026-27.json",
+          "token_configured": true
         }
       },
-      "started_at": "2026-11-30T19:02:24+00:00",
-      "finished_at": "2026-11-30T19:02:24+00:00",
-      "store_changed": false,
+      "started_at": "2026-12-01T02:08:52+00:00",
+      "finished_at": "2026-12-01T02:08:54+00:00",
+      "store_changed": true,
       "counts": {
         "new": 0,
         "updated": 0,
-        "unchanged": 0,
+        "unchanged": 260,
         "postponed": 0,
         "cancelled": 0,
-        "completed": 0,
+        "completed": 130,
         "retained": 0,
         "duplicates": 0,
         "rejected": 0
@@ -82,53 +163,90 @@
       "historical_skipped": 0,
       "rejected_count": 0
     },
-    "prediction_safe": false,
-    "prediction_safe_reasons": [
-      "sync_failed"
-    ],
-    "reason_codes": [
-      "sync_failed"
-    ],
-    "evaluated_at": "2026-11-30T19:02:24+00:00",
+    "prediction_safe": true,
+    "prediction_safe_reasons": [],
+    "reason_codes": [],
+    "evaluated_at": "2026-12-01T02:08:54+00:00",
     "degraded_scope_sufficient": null,
     "degraded_scope_explicitly_assessed": false,
     "sync_contract": {
       "contract_version": "sync_outcome_provenance/v1",
-      "sync_outcome": "FAILURE",
+      "sync_outcome": "SUCCESS_COMPLETE",
       "sync_completed": true,
-      "source_commit_sha": "5260f983c5abe773a7730acfc68cfa65d571c2e1",
+      "source_commit_sha": "0dab24044172578e4e1791a9cc810e1caa71ed8a",
       "fixture_store_hashes": {
-        "upcoming_csv": "a3fc2bd23aaf40097a6264eb950d1baf2eaa26c1823931252698ae112e6ae5c0"
+        "upcoming_csv": "980d9ac0d6ecf3dca01a094eada65d5547a543a4d59b6c53925ee6a49f87c4d6"
       },
       "provider_provenance": {
         "sources": {
           "_strategy": {
             "strategy": "primary_only_no_automatic_fallback",
             "primary_provider": "football-data-org",
-            "primary_status": "missing",
-            "primary_rows": 0,
-            "selected_rows": 0,
+            "primary_status": "downloaded",
+            "primary_rows": 380,
+            "selected_rows": 380,
             "conflicts": []
           },
           "football-data-org": {
-            "status": "missing",
-            "rows": 0,
+            "status": "downloaded",
+            "rows": 380,
             "role": "primary",
             "provider": "football-data-org",
             "url": "https://api.football-data.org/v4/competitions/PL/matches?season=2026",
-            "token_configured": false
+            "fetched_at": "2026-12-01T02:08:54+00:00",
+            "completeness": {
+              "payload_match_count": 380,
+              "result_set": {
+                "count": 380,
+                "first": "2026-08-21",
+                "last": "2027-05-30",
+                "played": 120
+              },
+              "competition": "PL",
+              "filters": {
+                "season": 2026
+              },
+              "parsed_rows": 380,
+              "rejected_rows": 0,
+              "skipped_completed_or_past": 0,
+              "unique_provider_ids": 380,
+              "resultSet_check": {
+                "resultSet_count": 380,
+                "resultSet_first": "2026-08-21",
+                "resultSet_last": "2027-05-30",
+                "resultSet_played": 120,
+                "matches_len": 380
+              },
+              "resultSet_ok": true,
+              "resultSet_reason": null
+            },
+            "http": {
+              "attempts": 1,
+              "rate_limited": false,
+              "status_code": 200,
+              "x_requests_available": "9"
+            },
+            "resultSet": {
+              "resultSet_count": 380,
+              "resultSet_first": "2026-08-21",
+              "resultSet_last": "2027-05-30",
+              "resultSet_played": 120,
+              "matches_len": 380
+            },
+            "cache_path": "/home/runner/work/Premier-League-Prediction-Engine/Premier-League-Prediction-Engine/data/raw/football_data_org_PL_2026-27.json",
+            "token_configured": true
           }
         },
-        "started_at": "2026-11-30T19:02:24+00:00",
-        "finished_at": "2026-11-30T19:02:24+00:00",
-        "store_changed": false,
+        "started_at": "2026-12-01T02:08:52+00:00",
+        "finished_at": "2026-12-01T02:08:54+00:00",
+        "store_changed": true,
         "counts": {
           "new": 0,
           "updated": 0,
-          "unchanged": 0,
+          "unchanged": 260,
           "postponed": 0,
           "cancelled": 0,
-          "completed": 0,
+          "completed": 130,
           "retained": 0,
           "duplicates": 0,
           "rejected": 0
@@ -136,14 +254,10 @@
         "historical_skipped": 0,
         "rejected_count": 0
       },
-      "prediction_safe": false,
-      "prediction_safe_reasons": [
-        "sync_failed"
-      ],
-      "reason_codes": [
-        "sync_failed"
-      ],
-      "evaluated_at": "2026-11-30T19:02:24+00:00",
+      "prediction_safe": true,
+      "prediction_safe_reasons": [],
+      "reason_codes": [],
+      "evaluated_at": "2026-12-01T02:08:54+00:00",
       "degraded_scope_sufficient": null,
       "degraded_scope_explicitly_assessed": false
     }
@@ -2916,6 +3030,269 @@
           "sync_failed"
         ],
         "evaluated_at": "2026-11-30T19:02:24+00:00",
+        "degraded_scope_sufficient": null,
+        "degraded_scope_explicitly_assessed": false
+      }
+    },
+    {
+      "started_at": "2026-12-01T02:08:52+00:00",
+      "finished_at": "2026-12-01T02:08:54+00:00",
+      "ok": true,
+      "status": "ok",
+      "sources": {
+        "football-data-org": {
+          "status": "downloaded",
+          "rows": 380,
+          "role": "primary",
+          "provider": "football-data-org",
+          "url": "https://api.football-data.org/v4/competitions/PL/matches?season=2026",
+          "fetched_at": "2026-12-01T02:08:54+00:00",
+          "completeness": {
+            "payload_match_count": 380,
+            "result_set": {
+              "count": 380,
+              "first": "2026-08-21",
+              "last": "2027-05-30",
+              "played": 120
+            },
+            "competition": "PL",
+            "filters": {
+              "season": 2026
+            },
+            "parsed_rows": 380,
+            "rejected_rows": 0,
+            "skipped_completed_or_past": 0,
+            "unique_provider_ids": 380,
+            "resultSet_check": {
+              "resultSet_count": 380,
+              "resultSet_first": "2026-08-21",
+              "resultSet_last": "2027-05-30",
+              "resultSet_played": 120,
+              "matches_len": 380
+            },
+            "resultSet_ok": true,
+            "resultSet_reason": null
+          },
+          "http": {
+            "attempts": 1,
+            "rate_limited": false,
+            "status_code": 200,
+            "x_requests_available": "9"
+          },
+          "resultSet": {
+            "resultSet_count": 380,
+            "resultSet_first": "2026-08-21",
+            "resultSet_last": "2027-05-30",
+            "resultSet_played": 120,
+            "matches_len": 380
+          },
+          "cache_path": "/home/runner/work/Premier-League-Prediction-Engine/Premier-League-Prediction-Engine/data/raw/football_data_org_PL_2026-27.json",
+          "token_configured": true
+        },
+        "_strategy": {
+          "strategy": "primary_only_no_automatic_fallback",
+          "primary_provider": "football-data-org",
+          "primary_status": "downloaded",
+          "primary_rows": 380,
+          "selected_rows": 380,
+          "conflicts": []
+        }
+      },
+      "counts": {
+        "new": 0,
+        "updated": 0,
+        "unchanged": 260,
+        "postponed": 0,
+        "cancelled": 0,
+        "completed": 130,
+        "retained": 0,
+        "duplicates": 0,
+        "rejected": 0
+      },
+      "historical_skipped": 0,
+      "store_rows": 260,
+      "upcoming_rows": 10,
+      "store_changed": true,
+      "rejected": [],
+      "contract_version": "sync_outcome_provenance/v1",
+      "sync_outcome": "SUCCESS_COMPLETE",
+      "sync_completed": true,
+      "source_commit_sha": "0dab24044172578e4e1791a9cc810e1caa71ed8a",
+      "fixture_store_hashes": {
+        "upcoming_csv": "980d9ac0d6ecf3dca01a094eada65d5547a543a4d59b6c53925ee6a49f87c4d6"
+      },
+      "provider_provenance": {
+        "sources": {
+          "_strategy": {
+            "strategy": "primary_only_no_automatic_fallback",
+            "primary_provider": "football-data-org",
+            "primary_status": "downloaded",
+            "primary_rows": 380,
+            "selected_rows": 380,
+            "conflicts": []
+          },
+          "football-data-org": {
+            "status": "downloaded",
+            "rows": 380,
+            "role": "primary",
+            "provider": "football-data-org",
+            "url": "https://api.football-data.org/v4/competitions/PL/matches?season=2026",
+            "fetched_at": "2026-12-01T02:08:54+00:00",
+            "completeness": {
+              "payload_match_count": 380,
+              "result_set": {
+                "count": 380,
+                "first": "2026-08-21",
+                "last": "2027-05-30",
+                "played": 120
+              },
+              "competition": "PL",
+              "filters": {
+                "season": 2026
+              },
+              "parsed_rows": 380,
+              "rejected_rows": 0,
+              "skipped_completed_or_past": 0,
+              "unique_provider_ids": 380,
+              "resultSet_check": {
+                "resultSet_count": 380,
+                "resultSet_first": "2026-08-21",
+                "resultSet_last": "2027-05-30",
+                "resultSet_played": 120,
+                "matches_len": 380
+              },
+              "resultSet_ok": true,
+              "resultSet_reason": null
+            },
+            "http": {
+              "attempts": 1,
+              "rate_limited": false,
+              "status_code": 200,
+              "x_requests_available": "9"
+            },
+            "resultSet": {
+              "resultSet_count": 380,
+              "resultSet_first": "2026-08-21",
+              "resultSet_last": "2027-05-30",
+              "resultSet_played": 120,
+              "matches_len": 380
+            },
+            "cache_path": "/home/runner/work/Premier-League-Prediction-Engine/Premier-League-Prediction-Engine/data/raw/football_data_org_PL_2026-27.json",
+            "token_configured": true
+          }
+        },
+        "started_at": "2026-12-01T02:08:52+00:00",
+        "finished_at": "2026-12-01T02:08:54+00:00",
+        "store_changed": true,
+        "counts": {
+          "new": 0,
+          "updated": 0,
+          "unchanged": 260,
+          "postponed": 0,
+          "cancelled": 0,
+          "completed": 130,
+          "retained": 0,
+          "duplicates": 0,
+          "rejected": 0
+        },
+        "historical_skipped": 0,
+        "rejected_count": 0
+      },
+      "prediction_safe": true,
+      "prediction_safe_reasons": [],
+      "reason_codes": [],
+      "evaluated_at": "2026-12-01T02:08:54+00:00",
+      "degraded_scope_sufficient": null,
+      "degraded_scope_explicitly_assessed": false,
+      "sync_contract": {
+        "contract_version": "sync_outcome_provenance/v1",
+        "sync_outcome": "SUCCESS_COMPLETE",
+        "sync_completed": true,
+        "source_commit_sha": "0dab24044172578e4e1791a9cc810e1caa71ed8a",
+        "fixture_store_hashes": {
+          "upcoming_csv": "980d9ac0d6ecf3dca01a094eada65d5547a543a4d59b6c53925ee6a49f87c4d6"
+        },
+        "provider_provenance": {
+          "sources": {
+            "_strategy": {
+              "strategy": "primary_only_no_automatic_fallback",
+              "primary_provider": "football-data-org",
+              "primary_status": "downloaded",
+              "primary_rows": 380,
+              "selected_rows": 380,
+              "conflicts": []
+            },
+            "football-data-org": {
+              "status": "downloaded",
+              "rows": 380,
+              "role": "primary",
+              "provider": "football-data-org",
+              "url": "https://api.football-data.org/v4/competitions/PL/matches?season=2026",
+              "fetched_at": "2026-12-01T02:08:54+00:00",
+              "completeness": {
+                "payload_match_count": 380,
+                "result_set": {
+                  "count": 380,
+                  "first": "2026-08-21",
+                  "last": "2027-05-30",
+                  "played": 120
+                },
+                "competition": "PL",
+                "filters": {
+                  "season": 2026
+                },
+                "parsed_rows": 380,
+                "rejected_rows": 0,
+                "skipped_completed_or_past": 0,
+                "unique_provider_ids": 380,
+                "resultSet_check": {
+                  "resultSet_count": 380,
+                  "resultSet_first": "2026-08-21",
+                  "resultSet_last": "2027-05-30",
+                  "resultSet_played": 120,
+                  "matches_len": 380
+                },
+                "resultSet_ok": true,
+                "resultSet_reason": null
+              },
+              "http": {
+                "attempts": 1,
+                "rate_limited": false,
+                "status_code": 200,
+                "x_requests_available": "9"
+              },
+              "resultSet": {
+                "resultSet_count": 380,
+                "resultSet_first": "2026-08-21",
+                "resultSet_last": "2027-05-30",
+                "resultSet_played": 120,
+                "matches_len": 380
+              },
+              "cache_path": "/home/runner/work/Premier-League-Prediction-Engine/Premier-League-Prediction-Engine/data/raw/football_data_org_PL_2026-27.json",
+              "token_configured": true
+            }
+          },
+          "started_at": "2026-12-01T02:08:52+00:00",
+          "finished_at": "2026-12-01T02:08:54+00:00",
+          "store_changed": true,
+          "counts": {
+            "new": 0,
+            "updated": 0,
+            "unchanged": 260,
+            "postponed": 0,
+            "cancelled": 0,
+            "completed": 130,
+            "retained": 0,
+            "duplicates": 0,
+            "rejected": 0
+          },
+          "historical_skipped": 0,
+          "rejected_count": 0
+        },
+        "prediction_safe": true,
+        "prediction_safe_reasons": [],
+        "reason_codes": [],
+        "evaluated_at": "2026-12-01T02:08:54+00:00",
         "degraded_scope_sufficient": null,
         "degraded_scope_explicitly_assessed": false
       }
