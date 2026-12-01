@@ -25,9 +25,9 @@
 
 | Overview | Fixtures & Predictions |
 | :---: | :---: |
-| ![Overview — main analytics dashboard with featured fixture probabilities, Matchweek 11 fixtures and current form](docs/images/dashboard-overview.png) | ![Fixtures and Predictions — the dedicated Matchweek 11 page with all ten fixtures, probability bars, filter chips and predicted-outcome verdicts](docs/images/dashboard-matchweek-predictions.png) |
+| ![Overview — main analytics dashboard with featured fixture probabilities, Matchweek 11 fixtures and current form](docs/images/dashboard-overview.jpg) | ![Fixtures and Predictions — the dedicated Matchweek 11 page with all ten fixtures, probability bars, filter chips and predicted-outcome verdicts](docs/images/dashboard-matchweek-predictions.jpg) |
 | *Overview — the main analytics dashboard: featured fixture with model probabilities, Matchweek 11 fixtures and current form.* | *Fixtures & Predictions — the dedicated Matchweek 11 page: all ten fixtures with model probability bars, filter chips (All · Home wins · Draws · Away wins) and predicted-outcome verdicts.* |
-| ![League Table — Premier League standings with last-five form](docs/images/dashboard-league-table.png) | ![Results — prediction tracking scored against official final results, per matchweek](docs/images/dashboard-results-performance.png) |
+| ![League Table — Premier League standings with last-five form](docs/images/dashboard-league-table.jpg) | ![Results — prediction tracking scored against official final results, per matchweek](docs/images/dashboard-results-performance.jpg) |
 | *League Table — Premier League standings built from synced official results, with last-five form.* | *Results & Performance — pre-match predictions scored against official final results, per matchweek. Shown in its current early-season state: Matchweek 11 is the first predicted matchweek and has not yet been played, so 0 predictions have been evaluated — the tracker populates automatically as matches complete and results are synchronised.* |
 
 ---
