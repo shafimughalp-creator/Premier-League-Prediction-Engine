@@ -1,48 +1,48 @@
 {
-  "last_run": "2026-11-30T19:02:04+00:00",
+  "last_run": "2026-12-02T02:10:15+00:00",
   "status": "ok",
   "steps": [
     {
-      "at": "2026-11-30T19:02:08+00:00",
+      "at": "2026-12-02T02:10:19+00:00",
       "step": "refresh",
       "status": "ok",
       "detail": "seasons={'2526': 'downloaded', '2627': 'downloaded'} fixtures=downloaded"
     },
     {
-      "at": "2026-11-30T19:02:24+00:00",
+      "at": "2026-12-02T02:10:35+00:00",
       "step": "process",
       "status": "ok",
       "detail": "4680 matches"
     },
     {
-      "at": "2026-11-30T19:02:24+00:00",
+      "at": "2026-12-02T02:10:35+00:00",
       "step": "validate",
       "status": "ok",
       "detail": "odds=100% shots=100%"
     },
     {
-      "at": "2026-11-30T19:02:24+00:00",
+      "at": "2026-12-02T02:10:36+00:00",
       "step": "fixtures",
       "status": "degraded",
-      "detail": "new=0 updated=0 postponed=0 cancelled=0 rejected=0 upcoming=10"
+      "detail": "new=0 updated=0 postponed=0 cancelled=0 rejected=0 upcoming=9"
     },
     {
-      "at": "2026-11-30T19:02:24+00:00",
+      "at": "2026-12-02T02:10:36+00:00",
       "step": "train",
       "status": "skipped",
       "detail": "retraining disabled"
     },
     {
-      "at": "2026-11-30T19:02:33+00:00",
+      "at": "2026-12-02T02:10:44+00:00",
       "step": "predict",
       "status": "ok",
-      "detail": "10 fixtures, model epl-20261113-1478e7d5"
+      "detail": "9 fixtures, model epl-20261113-1478e7d5"
     },
     {
-      "at": "2026-11-30T19:02:33+00:00",
+      "at": "2026-12-02T02:10:44+00:00",
       "step": "snapshots",
       "status": "ok",
-      "detail": "created=0 revised=10 unchanged=0 locked=0 missing=0 invalid=0"
+      "detail": "created=0 revised=0 unchanged=9 locked=1 missing=0 invalid=0"
     }
   ],
   "data_quality": {
@@ -64,15 +64,15 @@
   },
   "error": null,
   "traceback": null,
-  "last_success": "2026-11-30T19:02:33+00:00",
+  "last_success": "2026-12-02T02:10:45+00:00",
   "n_matches": 4680,
   "data_cutoff": "2026-11-29",
-  "n_fixtures": 10,
+  "n_fixtures": 9,
   "model_version": "epl-20261113-1478e7d5",
   "model_type": "ensemble:random_forest+lgbm_regularised+lgbm_deep+lgbm_shallow",
   "test_accuracy": 0.5184210526315789,
   "retrained": false,
-  "duration_seconds": 29.2,
+  "duration_seconds": 30.2,
   "fixture_sync": {
     "status": "failed",
     "sources": {
@@ -104,20 +104,20 @@
       "duplicates": 0,
       "rejected": 0
     },
-    "store_rows": 270,
-    "upcoming_rows": 10,
+    "store_rows": 260,
+    "upcoming_rows": 9,
     "store_changed": false
   },
   "snapshots": {
     "created": 0,
-    "revised": 10,
-    "unchanged": 0,
-    "locked": 0,
+    "revised": 0,
+    "unchanged": 9,
+    "locked": 1,
     "missing": 0,
     "invalid": 0,
     "post_kickoff": 0,
     "status_updates": 0,
     "total": 30
   },
-  "last_data_refresh": "2026-11-30T19:02:08+00:00"
+  "last_data_refresh": "2026-12-02T02:10:19+00:00"
 }
