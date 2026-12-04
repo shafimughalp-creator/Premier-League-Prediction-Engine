@@ -135,7 +135,8 @@ provider row whose `fixture_id` already exists in `matches.csv`.
    will fail with a permission error.
 3. Run **Actions → sync-fixtures → Run workflow** once to confirm a green run
    and a fixture commit (or a clean "no changes" run).
-4. The schedule then runs daily at 05:45 UTC. GitHub cron is UTC, only runs on
+4. The schedule then runs every 6 hours at :15 UTC, with a 07:35 UTC watchdog
+   that catches up runs GitHub's cron skips. GitHub cron is UTC, only runs on
    the default branch, and may be delayed during peak periods.
 
 No secrets are required: both providers are public, unauthenticated HTTP feeds.

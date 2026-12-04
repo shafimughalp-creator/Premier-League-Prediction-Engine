@@ -158,9 +158,9 @@ table entirely.
 The GitHub Actions workflow `.github/workflows/update.yml` runs the same code
 daily at 06:15 UTC and commits the refreshed tables and predictions, so the
 repository always carries a timestamped record of what the model saw.
-`.github/workflows/sync-fixtures.yml` runs earlier, at 05:45 UTC, and commits
-only the fixture store and its metadata when they changed. Neither workflow has
-been observed running on GitHub yet.
+`.github/workflows/sync-fixtures.yml` runs every 6 hours at :15 UTC (plus a
+07:35 UTC watchdog) and commits only the fixture store and its metadata when
+they changed. Neither workflow has been observed running on GitHub yet.
 
 ## 6. Known limitations
 

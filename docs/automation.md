@@ -16,7 +16,7 @@ and how all of it reaches the approved Streamlit dashboard.
 Published EPL fixtures
         |
         v
-[A] sync-fixtures.yml  (daily 05:45 UTC)   src/data/fixture_sync.py
+[A] sync-fixtures.yml  (every 6h + 07:35 UTC)   src/data/fixture_sync.py
         |
         v
 Fixture store  data/fixtures/upcoming.csv + sync_state.json
@@ -155,9 +155,9 @@ coverage  = evaluated / completed
 
 | Workflow | File | Schedule | Purpose |
 |---|---|---|---|
-| A — fixture sync | `sync-fixtures.yml` | daily 05:45 UTC + dispatch | Update the fixture store (commit on change only). |
+| A — fixture sync | `sync-fixtures.yml` | every 6h at :15 (00/06/12/18) + daily 07:35 watchdog + dispatch | Update the fixture store (commit on change only). |
 | B — predictions | `update.yml` | daily 06:15 UTC + dispatch | Refresh data, retrain guard, score fixtures, snapshot reconcile. |
-| C — results | `results.yml` | every 6h at :23 (00/06/12/18) + dispatch | Fetch results, evaluate snapshots, rebuild aggregates + freshness. |
+| C — results | `results.yml` | every 6h at :23 (00/06/12/18) + daily 07:35 watchdog + dispatch | Fetch results, evaluate snapshots, rebuild aggregates + freshness. |
 | tests | `test.yml` | on push/PR | Unit + integration suites. |
 
 Shared concurrency group `update` serialises A/B/C. All use Python 3.12,
@@ -165,8 +165,16 @@ Shared concurrency group `update` serialises A/B/C. All use Python 3.12,
 overwrite model artifacts, and write job summaries (per-matchweek accuracy
 table for workflow C).
 
-GitHub scheduled workflows can be delayed; every store is idempotent, so a
-late run is always correct — merely later.
+**Cron reliability.** GitHub scheduled workflows are best-effort: runs are
+UTC, only fire on the default branch, and are *routinely delayed or skipped
+under load* — the 00:23 and 12:23 results slots in particular. Measured on
+this repository, the 06:23 and 18:23 slots fired reliably while 00:23 and
+12:23 were frequently missed, with observed lag of +60 to +250 minutes. The
+mitigation is a **daily 07:35 UTC watchdog** on both A and C: it re-runs the
+exact same idempotent sync/evaluation steps and pushes only when a store
+actually changed, so a skipped scheduled run is caught up the same morning
+instead of a full day later. Because every store is idempotent, a late or
+repeated run is always correct — merely later, and it never double-counts.
 
 ## 7. Streamlit integration (no redesign)
 

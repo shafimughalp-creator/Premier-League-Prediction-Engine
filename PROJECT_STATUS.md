@@ -121,7 +121,7 @@ are reported for completeness only.
 | Item | Status | What is needed |
 |---|---|---|
 | GitHub Actions | Workflows committed locally (`sync-fixtures`, `update`, `results`, `test`) | Push to a GitHub repository and observe one green run each |
-| Daily automation | `sync-fixtures.yml` 05:45 UTC, `update.yml` 06:15 UTC, `results.yml` every 6 h at :23 | Repository permissions; first scheduled execution |
+| Daily automation | `sync-fixtures.yml` every 6 h at :15 (+ 07:35 watchdog), `update.yml` 06:15 UTC, `results.yml` every 6 h at :23 (+ 07:35 watchdog) | Repository permissions; first scheduled execution |
 | Fixture workflow | Locally tested CLI + mocked tests | A real GitHub run with `contents: write` and branch protection allowing the bot push |
 | Results & evaluation workflow | Live-provider tested locally (100 results, idempotent) | First real GitHub execution of `results.yml` |
 | Prediction snapshots | Live-tested locally (create + idempotent reconcile) | First real GitHub execution of `update.yml` post-kickoff lock path |

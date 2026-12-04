@@ -11,14 +11,26 @@ name: results
 
 on:
   schedule:
-    # Every six hours at :23 (00:23, 06:23, 12:23, 18:23 UTC). The 06:23 run
+    # Every six hours (00:23, 06:23, 12:23, 18:23 UTC). GitHub cron is UTC,
+    # runs only on the default branch, and is best-effort: the 00:23 and
+    # 12:23 slots are frequently delayed or skipped under load. The 06:23 run
     # picks up the previous night's results shortly after the 06:15 UTC
     # prediction refresh; the other runs cover evening/weekend kickoffs and
-    # late provider corrections. GitHub cron is UTC, runs only on the default
-    # branch, and may be delayed under load — the stores are idempotent, so a
-    # late run is always correct, merely later.
+    # late provider corrections.
     - cron: "23 */6 * * *"
+    # Daily 07:35 UTC watchdog. Because GitHub demonstrably skips the 00:23
+    # and 12:23 slots, this re-runs the *same* idempotent sync + evaluation
+    # steps and only pushes when a store actually changed, so a skipped
+    # scheduled run is caught up the same morning instead of a full day
+    # later. It sits just after the 06:23 results slot.
+    - cron: "35 7 * * *"
   workflow_dispatch:
+    inputs:
+      reason:
+        description: "Why this run was triggered (audit only)"
+        required: false
+        default: "manual catch-up after a delayed or missed scheduled run"
+        type: string
 
 # Commits result/evaluation stores back to the repository.
 permissions:
@@ -111,7 +123,8 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          # Only real data changes justify a commit.
+          # Only real data changes justify a commit. An unchanged run (the
+          # common case for the watchdog) leaves HEAD untouched.
           git add data/results data/evaluation data/predictions/snapshots.json
           if git diff --cached --quiet; then
             echo "No result or evaluation changes; nothing to commit."

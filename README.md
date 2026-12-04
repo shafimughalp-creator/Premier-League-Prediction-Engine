@@ -73,9 +73,9 @@ flowchart TD
     OF["openfootball<br/>schedule · matchweeks"]
 
     subgraph AUTO["GitHub Actions — shared concurrency group, data-only commits"]
-        A["sync-fixtures.yml<br/>daily 05:45 UTC"]
+        A["sync-fixtures.yml<br/>every 6 h at :15 UTC<br/>+ 07:35 watchdog"]
         B["update.yml<br/>daily 06:15 UTC<br/>(gate: MODEL_RELEASE_READY)"]
-        C["results.yml<br/>every 6 h at :23 UTC"]
+        C["results.yml<br/>every 6 h at :23 UTC<br/>+ 07:35 watchdog"]
     end
 
     REL["production-model-v1 release<br/>SHA-256-verified download"]
@@ -181,9 +181,9 @@ Elo ratings, rolling and venue form, season-to-date rates, rest/congestion, atta
 
 | Workflow | Schedule (UTC) | What it does | Status |
 | --- | --- | --- | --- |
-| `sync-fixtures.yml` | daily 05:45 + manual dispatch | Updates the upcoming-fixture store; commits only on change | ✅ Scheduled execution verified (run 43881467322, success — no commit as no fixtures changed) |
+| `sync-fixtures.yml` | every 6 h at :15 + 07:35 watchdog + manual dispatch | Updates the upcoming-fixture store; commits only on change | ✅ Scheduled execution verified (run 43881467322, success — no commit as no fixtures changed) |
 | `update.yml` | daily 06:15 + manual dispatch | Gated refresh: downloads the SHA-256-pinned production model, runs the prediction pipeline + leakage audit, commits data-only changes | 🟡 Scheduled run not yet verified (first gated run fired while the gate was still off). A manually dispatched run was verified end-to-end: model hash check → predictions (10 fixtures, retraining disabled) → data-only commit. |
-| `results.yml` | every 6 h at :23 + manual dispatch | Syncs official results, evaluates frozen snapshots, rebuilds accuracy aggregates + freshness | ✅ Scheduled execution verified (3/3 recent scheduled runs successful; latest produced data-only commit `291adc6`) |
+| `results.yml` | every 6 h at :23 + 07:35 watchdog + manual dispatch | Syncs official results, evaluates frozen snapshots, rebuilds accuracy aggregates + freshness | ✅ Scheduled execution verified (3/3 recent scheduled runs successful; latest produced data-only commit `291adc6`). The 07:35 watchdog catches up runs GitHub's cron skips (the 00:23/12:23 slots), committing only on a real change. |
 | `test.yml` | on push / pull request | Unit, leakage, prediction and integration test suites | ✅ Verified (latest push run successful) |
 
 ### Model governance & safety

@@ -6,8 +6,14 @@ name: sync-fixtures
 
 on:
   schedule:
-    # Every 6 hours (UTC). GitHub cron runs only on the default branch and may be delayed.
+    # Every 6 hours (00/06/12/18 at :15 UTC). GitHub cron runs only on the
+    # default branch and is best-effort: under load GitHub delays or skips
+    # runs. The daily 07:35 UTC watchdog below re-runs these same idempotent
+    # steps and only commits when the store actually changed, so a skipped
+    # slot cannot leave stale fixtures for a whole day.
     - cron: "15 */6 * * *"
+    # Daily catch-up, deliberately just after the 06:15 prediction refresh.
+    - cron: "35 7 * * *"
   workflow_dispatch:
 
 # Commits fixture store/state when changed. Minimal permissions only.
