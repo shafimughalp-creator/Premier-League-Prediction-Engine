@@ -61,6 +61,7 @@ nothing.
 | football-data.co.uk `mmz4281/{code}/E0.csv` | Historical + current-season results, prices | Authoritative for final scores. Free, no registration. |
 | football-data.co.uk `fixtures.csv` | Next-round fixtures with prices | |
 | openfootball `football.json` (`en.1.json`) | Full-season schedule + matchweek rounds | Matchweeks come from the provider's `round` labels, never invented. |
+| ESPN scoreboard API (`eng.1`) | Independent result fallback for the last 10 days | Used only when both primary result feeds omit a completed fixture. |
 | Local `data/processed/matches.csv` | Historical processed results (4,660 matches) | Refreshed by the existing pipeline. |
 
 No credentials are required for any provider. Workflow C downloads fresh
@@ -102,9 +103,15 @@ fixture id. Rules:
 
 * A kickoff time passing is not evidence of completion; pending matches are
   simply absent and reported as pending by the evaluation layer.
-* football-data is authoritative; openfootball `score.ft` is a fallback
-  used only for fixtures football-data does not cover, with automatic
-  source upgrade when the authoritative provider catches up.
+* football-data is authoritative; openfootball `score.ft` and the ESPN
+  scoreboard are fallbacks used only for fixtures football-data does not
+  cover, with automatic source upgrade when the authoritative provider
+  catches up. Two independent fallbacks matter because a primary feed can
+  omit a played fixture entirely, which previously hid the whole row from
+  the Results page.
+* ESPN events are accepted only when the provider explicitly marks them
+  completed (or reports a full-time/final status); a postponed or cancelled
+  event with `state: post` is never treated as a result.
 * Scores and outcomes are validated; a provider-declared outcome that
   disagrees with the scores is flagged (`needs_review`), never guessed.
 * Conflicting scores within one source are flagged, not resolved by guess.

@@ -112,7 +112,28 @@ python -m src.data.fixture_sync --json     # full run payload
 The command exits `0` for `ok`/`partial` runs and `1` when no provider is
 usable. In that case the existing store is preserved untouched.
 
-## 3. What is *not* used
+## 3. ESPN scoreboard — independent result fallback
+
+| Property | Value |
+|---|---|
+| URL | `https://site.api.espn.com/apis/site/v2/sports/soccer/eng.1/scoreboard?dates=YYYYMMDD` |
+| Format | JSON |
+| Cached as | `data/raw/espn_YYYYMMDD.json` |
+| Role | Fills a completed result that football-data.co.uk and openfootball both omit |
+| Window | The last 10 UTC days, refreshed by `src.results.sync --fetch` |
+| Licence | Public endpoint; no API key required |
+
+Only events ESPN explicitly marks completed (or as full-time/final) are
+accepted. A postponed or cancelled event is ignored even if it carries a
+`state: post` status. football-data remains authoritative: an ESPN record is
+stored only when both primary feeds lack the fixture, and it is upgraded
+automatically once football-data publishes the same score.
+
+This fallback was added after Tottenham 1–1 Fulham (2026-12-03, MW13) was
+absent from both primary feeds and therefore disappeared from the Results
+table entirely.
+
+## 4. What is *not* used
 
 - No scraped social media, injury news, or transfer data: none of it can be
   reconstructed historically without look-ahead bias.
@@ -122,7 +143,7 @@ usable. In that case the existing store is preserved untouched.
 - No synthetic or interpolated matches. Missing statistics remain `NaN` and are
   handled by the model's imputer.
 
-## 4. Freshness and reproducibility
+## 5. Freshness and reproducibility
 
 | Artefact | Location | Refresh |
 |---|---|---|
@@ -141,7 +162,7 @@ repository always carries a timestamped record of what the model saw.
 only the fixture store and its metadata when they changed. Neither workflow has
 been observed running on GitHub yet.
 
-## 5. Known limitations
+## 6. Known limitations
 
 - football-data prices are a *consensus snapshot*, not a timestamped order book.
   The feed does not state a publication time, so the project cannot prove that

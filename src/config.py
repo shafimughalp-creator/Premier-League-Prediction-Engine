@@ -38,6 +38,7 @@ if os.environ.get("EPL_INTELLIGENCE_TEST_ISOLATED") != "1":
 FOOTBALL_DATA_BASE = "https://www.football-data.co.uk/mmz4281"
 FIXTURES_URL = "https://www.football-data.co.uk/fixtures.csv"
 OPENFOOTBALL_BASE = "https://raw.githubusercontent.com/openfootball/football.json/master"
+ESPN_SCOREBOARD_URL = "https://site.api.espn.com/apis/site/v2/sports/soccer/eng.1/scoreboard"
 
 # football-data.co.uk uses a compact season code; 2020/21 is the odd one out.
 SEASONS: dict[str, str] = {

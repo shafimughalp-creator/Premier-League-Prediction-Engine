@@ -39,10 +39,12 @@ Rules
 * A match enters the store only when a provider publishes final scores.
   A kickoff time passing is **not** evidence of completion; pending matches
   are simply absent and the evaluation layer reports them as pending.
-* football-data.co.uk is the authoritative source; openfootball ``score.ft``
-  is a fallback used only for fixtures football-data does not cover. A
-  fallback record is upgraded to the authoritative source automatically once
-  football-data publishes the same result.
+* football-data.co.uk (and the football-data.org v4 payload when cached) is
+  authoritative; openfootball ``score.ft`` and the ESPN scoreboard are
+  fallbacks used only for fixtures the authoritative feeds do not cover. An
+  independent fallback matters because the primary feeds occasionally omit a
+  played fixture entirely. A fallback record is upgraded to the authoritative
+  source automatically once football-data publishes the same result.
 * An authoritative score change (rare provider correction) updates the
   record and appends the previous values to ``corrections`` with both
   timestamps, so evaluation can recompute affected aggregates with an audit
@@ -59,7 +61,7 @@ from __future__ import annotations
 import argparse
 import json
 import logging
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import numpy as np
@@ -75,7 +77,11 @@ RESULTS_JSON = config.DATA_DIR / "results" / "results.json"
 
 SOURCE_FOOTBALL_DATA = "football-data"
 SOURCE_OPENFOOTBALL = "openfootball"
+SOURCE_ESPN = "espn"
 STATUS_COMPLETED = "completed"
+# Rolling window of ESPN scoreboards fetched on each --fetch run. Ten days
+# covers postponed/rescheduled fixtures while keeping the request count small.
+ESPN_LOOKBACK_DAYS = 10
 
 
 def _now() -> str:
@@ -258,6 +264,76 @@ def parse_openfootball_results(payload: object) -> tuple[list[dict], list[dict]]
     return rows, rejected
 
 
+def parse_espn_results(
+    payload: object, season_code: str = config.CURRENT_SEASON
+) -> tuple[list[dict], list[dict]]:
+    """Extract fallback final results from an ESPN scoreboard payload.
+
+    ESPN is used as an independent fallback because football-data.co.uk and
+    openfootball occasionally omit a played fixture entirely. Only events the
+    provider marks as *completed* are accepted; a kickoff time passing is not
+    evidence of completion.
+    """
+    rows: list[dict] = []
+    rejected: list[dict] = []
+    if not isinstance(payload, dict) or not isinstance(payload.get("events"), list):
+        return rows, [{"reason": "ESPN payload has no 'events' list"}]
+    for event in payload["events"]:
+        if not isinstance(event, dict):
+            continue
+        competitions = event.get("competitions") or []
+        if not competitions or not isinstance(competitions[0], dict):
+            continue
+        competition = competitions[0]
+        status = competition.get("status") or {}
+        status_type = status.get("type") or {}
+        name = str(status_type.get("name") or "").upper()
+        # ``state == "post"`` also covers postponed/cancelled events, so only
+        # an explicit completion flag or a known full-time status qualifies.
+        if status_type.get("completed") is not True and name not in {
+            "STATUS_FULL_TIME", "STATUS_FINAL",
+        }:
+            continue
+        home = away = None
+        goals_home = goals_away = None
+        for competitor in competition.get("competitors") or []:
+            if not isinstance(competitor, dict):
+                continue
+            side = str(competitor.get("homeAway") or "").lower()
+            team = competitor.get("team") or {}
+            name_text = team.get("displayName") or team.get("name")
+            normalised = processing.normalize_team(name_text)
+            score = _score(competitor.get("score"))
+            if side == "home":
+                home, goals_home = normalised, score
+            elif side == "away":
+                away, goals_away = normalised, score
+        if not home or not away:
+            rejected.append({"fixture": f"{home} vs {away}", "reason": "missing team"})
+            continue
+        if goals_home is None or goals_away is None:
+            continue  # no final score published yet -> not a result
+        kickoff = pd.to_datetime(event.get("date"), utc=True, errors="coerce")
+        if pd.isna(kickoff):
+            rejected.append({"fixture": f"{home} vs {away}", "reason": "unparseable date"})
+            continue
+        local = kickoff.tz_convert("Europe/London")
+        rows.append({
+            "fixture_id": f"{season_code}:{home}:{away}",
+            "season_code": season_code,
+            "season": config.SEASONS.get(season_code, season_code),
+            "date": str(local.date()),
+            "time": local.strftime("%H:%M"),
+            "home_team": home,
+            "away_team": away,
+            "goals_home": goals_home,
+            "goals_away": goals_away,
+            "actual_outcome": _outcome(goals_home, goals_away),
+            "source": SOURCE_ESPN,
+        })
+    return rows, rejected
+
+
 def parse_football_data_org_v4_results(
     payload: object, season_code: str = config.CURRENT_SEASON
 ) -> tuple[list[dict], list[dict]]:
@@ -406,6 +482,21 @@ def sync(
             if fixture_id not in authoritative:
                 fallback[fixture_id] = row
 
+    if config.CURRENT_SEASON in season_codes:
+        for espn_path in sorted(directory.glob("espn_*.json")):
+            try:
+                payload = json.loads(espn_path.read_text(encoding="utf-8"))
+            except (json.JSONDecodeError, OSError) as exc:
+                log.warning("ESPN scoreboard %s unreadable: %s", espn_path.name, exc)
+                continue
+            rows, rejected_rows = parse_espn_results(payload, config.CURRENT_SEASON)
+            rejected.extend(rejected_rows)
+            candidates, source_conflicts = _candidate_map(rows, SOURCE_ESPN)
+            conflicts.extend(source_conflicts)
+            for fixture_id, row in candidates.items():
+                if fixture_id not in authoritative:
+                    fallback.setdefault(fixture_id, row)
+
     exact_weeks, pair_weeks = matchweek_lookup(raw_dir=directory)
 
     def resolve_week(candidate: dict) -> int | None:
@@ -523,6 +614,20 @@ def main(argv: list[str] | None = None) -> int:
                 fixture_providers.fetch_football_data_org_v4(fetch=True)
             except Exception as exc:
                 log.warning("football-data.org v4 download failed for %s: %s", code, exc)
+        # ESPN is an independent fallback. A short rolling window catches
+        # fixtures the primary feeds omit or publish late.
+        try:
+            from src.data import acquisition
+
+            today = datetime.now(timezone.utc).date()
+            for offset in range(ESPN_LOOKBACK_DAYS):
+                day = today - timedelta(days=offset)
+                try:
+                    acquisition.download_espn_scoreboard(day, force=True)
+                except Exception as exc:
+                    log.warning("ESPN download failed for %s: %s", day, exc)
+        except Exception as exc:  # never block primary feeds on the fallback
+            log.warning("ESPN acquisition unavailable: %s", exc)
     report = sync(seasons=args.seasons)
     if args.json:
         print(json.dumps(report, indent=2))

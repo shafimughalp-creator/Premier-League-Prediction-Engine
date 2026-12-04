@@ -56,6 +56,34 @@ def _openfootball_match(home: str, away: str, date: str, round_: str,
     return match
 
 
+def _espn_event(home: str, away: str, date: str, gh: int, ga: int,
+                completed: bool = True) -> dict:
+    status = {
+        "completed": completed,
+        "state": "post" if completed else "in",
+        "name": "STATUS_FULL_TIME" if completed else "STATUS_IN_PROGRESS",
+    }
+    return {
+        "date": date,
+        "competitions": [{
+            "status": {"type": status},
+            "competitors": [
+                {"homeAway": "home", "score": str(gh), "team": {"displayName": home}},
+                {"homeAway": "away", "score": str(ga), "team": {"displayName": away}},
+            ],
+        }],
+    }
+
+
+def _raw_dir_with_espn(tmp_path, rows: list[dict], espn_events: list[dict],
+                       openfootball: list[dict] | None = None,
+                       day: str = "20261203", season: str = "2627") -> None:
+    _raw_dir(tmp_path, rows, openfootball, season=season)
+    payload = {"events": espn_events}
+    (tmp_path / "raw" / f"espn_{day}.json").write_text(
+        json.dumps(payload), encoding="utf-8")
+
+
 def _run(tmp_path, now: str = NOW, **over) -> dict:
     return sync.sync(raw_dir=tmp_path / "raw", path=tmp_path / "results.json",
                      now=now, **over)
@@ -225,6 +253,66 @@ def test_conflicting_fallback_result_never_overwrites_authoritative(tmp_path):
     assert record["goals_home"] == 2 and record["source"] == "football-data"
     assert record["corrections"] == []
     # The openfootball candidate was not silently adopted.
+    assert report["corrections"] == 0
+
+
+def test_espn_fallback_fills_fixture_missing_from_both_primary_feeds(tmp_path):
+    # football-data and openfootball both omit the played fixture entirely.
+    _raw_dir_with_espn(
+        tmp_path,
+        [],
+        [_espn_event("Tottenham Hotspur", "Fulham",
+                     "2026-12-03T20:00Z", 1, 1)],
+        openfootball=[
+            _openfootball_match("Tottenham", "Fulham", "2026-12-03",
+                                "Matchday 13", None, "20:00"),
+        ],
+    )
+    report = _run(tmp_path)
+    assert report["new"] == 1
+    record = _result(tmp_path, "2627:Tottenham:Fulham")
+    assert record["source"] == "espn"
+    assert record["goals_home"] == 1 and record["goals_away"] == 1
+    assert record["actual_outcome"] == "D"
+    assert record["matchweek"] == 13
+    assert record["date"] == "2026-12-03"
+
+
+def test_espn_incomplete_event_is_not_a_result(tmp_path):
+    _raw_dir_with_espn(
+        tmp_path,
+        [],
+        [_espn_event("Tottenham Hotspur", "Fulham",
+                     "2026-12-03T20:00Z", 1, 1, completed=False)],
+    )
+    report = _run(tmp_path)
+    assert report["total"] == 0 and report["new"] == 0
+
+
+def test_espn_postponed_event_is_not_a_result(tmp_path):
+    # Postponed/cancelled events also use state "post", so state alone must
+    # never be treated as proof of completion.
+    postponed = _espn_event("Tottenham Hotspur", "Fulham",
+                            "2026-12-03T20:00Z", 0, 0, completed=False)
+    postponed["competitions"][0]["status"]["type"] = {
+        "completed": False, "state": "post", "name": "STATUS_POSTPONED",
+    }
+    _raw_dir_with_espn(tmp_path, [], [postponed])
+    report = _run(tmp_path)
+    assert report["total"] == 0 and report["new"] == 0
+
+
+def test_espn_fallback_never_overrides_authoritative_result(tmp_path):
+    _raw_dir_with_espn(
+        tmp_path,
+        [_row("Tottenham", "Fulham", "2026-12-03", 2, 0)],
+        [_espn_event("Tottenham Hotspur", "Fulham",
+                     "2026-12-03T20:00Z", 1, 1)],
+    )
+    report = _run(tmp_path)
+    record = _result(tmp_path, "2627:Tottenham:Fulham")
+    assert record["goals_home"] == 2 and record["goals_away"] == 0
+    assert record["source"] == "football-data"
     assert report["corrections"] == 0
 
 

@@ -92,6 +92,25 @@ def download_openfootball(season: str = "2026-27", force: bool = False) -> Path:
     return path
 
 
+def download_espn_scoreboard(day: object, force: bool = False) -> Path:
+    """Cache one day's ESPN EPL scoreboard JSON (fallback results source).
+
+    Used as an independent check because the primary feeds occasionally omit a
+    played fixture. Only completed events are consumed downstream.
+    """
+    stamp = pd.Timestamp(day).strftime("%Y%m%d")
+    path = config.RAW_DIR / f"espn_{stamp}.json"
+    if path.exists() and not force:
+        return path
+    url = f"{config.ESPN_SCOREBOARD_URL}?dates={stamp}"
+    raw = http_get(url)
+    json.loads(raw.decode("utf-8"))  # validate before caching
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(raw)
+    log.info("Downloaded ESPN scoreboard %s -> %s", stamp, path.name)
+    return path
+
+
 def refresh(force: bool = False, allow_external_acquisition: bool = True) -> dict:
     """Refresh the current + previous season and both fixture sources.
 
