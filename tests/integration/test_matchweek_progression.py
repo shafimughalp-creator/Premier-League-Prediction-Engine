@@ -84,11 +84,13 @@ def sim(tmp_path_factory):
     mp.setattr(data_module, "ROOT", root)
     for name, key in (("RESULTS", "RESULTS_JSON"), ("PREDICTIONS", "PREDICTIONS_JSON"),
                       ("MATCHWEEKS", "MATCHWEEKS_JSON"), ("FRESHNESS", "FRESHNESS_JSON"),
-                      ("MATCHES_CSV", "MATCHES_CSV")):
+                      ("MATCHES_CSV", "MATCHES_CSV"), ("STATE", "SYNC_STATE_JSON"),
+                      ("STORE", "FIXTURES_CSV")):
         mp.setattr(data_module, key, paths[name])
     mp.setattr(data_module, "_STORES",
                (paths["RESULTS"], paths["PREDICTIONS"], paths["MATCHWEEKS"],
-                paths["FRESHNESS"], paths["MATCHES_CSV"]))
+                paths["FRESHNESS"], paths["MATCHES_CSV"], paths["STATE"],
+                paths["STORE"]))
     data_module._last_fingerprint = None
     data_module._last_built_at = 0.0
     data_module.DATA.clear()

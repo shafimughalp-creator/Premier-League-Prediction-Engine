@@ -74,8 +74,10 @@ openfootball football.json ───────┴─> src/data/processing.load
   stable across reschedules. `match_id` is still derived from the current date
   so the prediction engine contract is unchanged.
 - `processing.load_fixtures()` delegates to the sync module (single code path).
-- The pipeline gains a visible `fixtures` step; predictions keep using the
-  existing engine and calibrated probabilities.
+- The pipeline exposes a visible read-only `fixtures` step; fetching and
+  publishing fixtures remains owned by the dedicated fixture workflow. This
+  prevents a cache-only prediction run from replacing a recent successful
+  fixture sync with a false provider failure.
 - A dedicated daily workflow (`.github/workflows/sync-fixtures.yml`) fetches and
   commits only fixture data; the existing `update.yml` continues to produce
   predictions and retrain when justified.
@@ -89,7 +91,7 @@ openfootball football.json ───────┴─> src/data/processing.load
 | `src/data/fixture_sync.py` | New: provider parsers, validation, stable IDs, merge/upsert, statuses, atomic store/state writes, upcoming view, CLI |
 | `src/data/processing.py` | `load_fixtures()` now reads the sync store (single code path) |
 | `src/data/acquisition.py` | `refresh()` re-downloads the selected sources instead of returning the cache |
-| `src/pipeline.py` | New visible `fixtures` stage after validation |
+| `src/pipeline.py` | Read-only `fixtures` stage after validation |
 | `src/config.py` | Added `FIXTURE_SYNC_STATE` |
 | `.github/workflows/sync-fixtures.yml` | New: daily fixture-only sync + guarded commit |
 | `tests/unit/test_fixture_sync.py` | New: 31 deterministic tests |

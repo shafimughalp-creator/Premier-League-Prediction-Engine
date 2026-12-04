@@ -56,12 +56,20 @@ def test_pipeline_state_is_persisted():
     assert saved["data_cutoff"]
 
 
-def test_predictions_snapshot_matches_state():
+def test_prediction_and_pipeline_cutoffs_have_distinct_meanings():
     predictions = read_json(config.DATA_DIR / "predictions.json", default={})
     state = read_json(config.DATA_DIR / "pipeline_state.json", default={})
     assert predictions["model_version"] == state["model_version"]
     assert predictions["n_fixtures"] == state["n_fixtures"]
-    assert predictions["data_cutoff"] == state["data_cutoff"]
+
+    # Predictions report the latest date used to train the selected model;
+    # pipeline_state reports the latest processed match, which may be newer
+    # when the approved model is intentionally not retrained.
+    model_meta = read_json(config.METADATA_DIR / "model_meta.json", default={})
+    assert model_meta
+    assert predictions["data_cutoff"] == model_meta["data_cutoff"]
+    assert state["data_cutoff"]
+    assert pd.Timestamp(state["data_cutoff"]) >= pd.Timestamp(predictions["data_cutoff"])
 
 
 def test_leakage_report_is_recorded():

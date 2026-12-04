@@ -2,15 +2,45 @@
 from __future__ import annotations
 
 import json
+import shutil
+from datetime import datetime, timezone
 
 import pytest
 
 
-def test_match_lookup_accepts_id_and_fixture_id(project_root):
+def _use_isolated_current_fixtures(project_root, tmp_path, monkeypatch):
+    import data
+    import render  # noqa: F401
+
+    fixture_path = tmp_path / "upcoming.csv"
+    shutil.copy2(project_root / "data" / "fixtures" / "upcoming.csv", fixture_path)
+    state_path = tmp_path / "sync_state.json"
+    state_path.write_text(json.dumps({
+        "last_run": {
+            "status": "ok",
+            "ok": True,
+            "finished_at": datetime.now(timezone.utc).isoformat(),
+        },
+        "history": [],
+    }), encoding="utf-8")
+    monkeypatch.setattr(data, "FIXTURES_CSV", fixture_path)
+    monkeypatch.setattr(data, "SYNC_STATE_JSON", state_path)
+    monkeypatch.setattr(
+        data, "_STORES",
+        tuple(fixture_path if path.name == "upcoming.csv"
+              else state_path if path.name == "sync_state.json"
+              else path for path in data._STORES),
+    )
+    monkeypatch.setattr(data, "_last_fingerprint", None)
+    monkeypatch.setattr(data, "_last_built_at", 0.0)
+    data.refresh(ttl_seconds=0.0)
+
+
+def test_match_lookup_accepts_id_and_fixture_id(project_root, tmp_path, monkeypatch):
     import data
     import render
 
-    data.refresh()
+    _use_isolated_current_fixtures(project_root, tmp_path, monkeypatch)
     fixtures = data.DATA.get("fixtures") or []
     assert fixtures, "expected live fixtures for lookup test"
     f = fixtures[0]
@@ -30,11 +60,11 @@ def test_match_lookup_accepts_id_and_fixture_id(project_root):
     assert "Fixture not found" in h_bad
 
 
-def test_match_route_with_fixture_id_apptest(project_root):
+def test_match_route_with_fixture_id_apptest(project_root, tmp_path, monkeypatch):
     from streamlit.testing.v1 import AppTest
     import data
 
-    data.refresh()
+    _use_isolated_current_fixtures(project_root, tmp_path, monkeypatch)
     f = (data.DATA.get("fixtures") or [])[0]
     at = AppTest.from_file(str(project_root / "app.py"), default_timeout=300)
     at.query_params["page"] = "match"

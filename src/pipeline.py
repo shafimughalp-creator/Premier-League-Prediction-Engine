@@ -93,26 +93,46 @@ def stage_refresh(state: dict, offline: bool = False) -> pd.DataFrame:
 
 
 def stage_fixtures(state: dict, matches: pd.DataFrame) -> dict:
-    """Synchronise upcoming fixtures from the cached provider payloads.
+    """Read the fixture store published by the dedicated fixture workflow.
 
-    The refresh stage has already downloaded the feeds when the pipeline is
-    online, so this stage never performs its own network call. Predictions are
-    read from the resulting store by the existing engine.
+    Fixture synchronization is owned by ``sync-fixtures.yml``. The prediction
+    workflow does not have that workflow's provider credentials or guarantee
+    that the provider payload is cached locally. Re-syncing here could turn a
+    healthy, recently committed fixture store into a failed sync state merely
+    because this runner lacks the provider payload. Keep this stage read-only;
+    the prediction engine consumes the committed store.
     """
     from src.data import fixture_sync
 
-    result = fixture_sync.sync_fixtures(fetch=False, matches=matches)
-    counts = result.get("counts", {})
+    store = fixture_sync.load_store()
+    sync_state = fixture_sync.load_state()
+    last_run = sync_state.get("last_run") if isinstance(sync_state, dict) else {}
+    last_run = last_run if isinstance(last_run, dict) else {}
+    upcoming = fixture_sync.upcoming(matches=matches, store_frame=store)
+    status = str(last_run.get("status") or "unknown")
+    result = {
+        "ok": status == "ok" and bool(last_run.get("ok", True)),
+        "status": status,
+        "sources": last_run.get("sources") or {},
+        "counts": last_run.get("counts") or {},
+        "store_rows": 0 if store is None else int(len(store)),
+        "upcoming_rows": 0 if upcoming is None else int(len(upcoming)),
+        "store_changed": False,
+        "last_successful_sync": last_run.get("finished_at"),
+        "read_only": True,
+    }
+    counts = result["counts"]
     _push_step(
-        state, "fixtures", "ok" if result.get("ok") else "degraded",
+        state, "fixtures", "ok" if result["ok"] else "degraded",
         f"new={counts.get('new', 0)} updated={counts.get('updated', 0)} "
         f"postponed={counts.get('postponed', 0)} cancelled={counts.get('cancelled', 0)} "
-        f"rejected={counts.get('rejected', 0)} upcoming={result.get('upcoming_rows', 0)}",
+        f"rejected={counts.get('rejected', 0)} upcoming={result['upcoming_rows']} "
+        f"using committed store (read-only)",
     )
     state["fixture_sync"] = {
         key: result.get(key)
         for key in ("status", "sources", "counts", "store_rows", "upcoming_rows",
-                    "store_changed")
+                    "store_changed", "last_successful_sync", "read_only")
     }
     return result
 

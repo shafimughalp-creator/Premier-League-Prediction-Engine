@@ -264,9 +264,11 @@ def _fixture_odds(row: pd.Series) -> dict:
 def load_fixtures(refresh: bool = False, matches: pd.DataFrame | None = None) -> pd.DataFrame:
     """Return the next matchweek of upcoming fixtures from the synced store.
 
-    The store is maintained by :mod:`src.data.fixture_sync` (CLI, pipeline and
-    the scheduled workflow). Prediction only reads it, so scoring a fixture
-    never triggers a network call. ``refresh=True`` forces a live
+    The store is maintained by :mod:`src.data.fixture_sync` (CLI and the
+    scheduled fixture workflow). The prediction pipeline consumes that
+    published store without attempting another provider sync. Prediction only
+    reads it, so scoring a fixture never triggers a network call.
+    ``refresh=True`` forces a live
     synchronisation first; a missing store is bootstrapped from the cached
     provider payloads.
 
