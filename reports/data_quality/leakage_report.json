@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-03T07:04:47+00:00",
+  "generated_at": "2026-12-04T14:44:11+00:00",
   "integrity": {
     "ok": true,
     "checks": {
@@ -14,10 +14,10 @@
       "team_names_canonical": true
     },
     "issues": [],
-    "n_matches": 4680,
+    "n_matches": 4690,
     "n_teams": 36,
     "first_date": "2014-08-16",
-    "last_date": "2026-11-29"
+    "last_date": "2026-12-03"
   },
   "own_result": {
     "test": "own_result_independence",
@@ -30,14 +30,14 @@
         "identical": true
       },
       {
-        "match_id": "2020-10-31_Burnley_Chelsea",
-        "date": "2020-10-31",
+        "match_id": "2020-11-01_Tottenham_Brighton",
+        "date": "2020-11-01",
         "n_features": 237,
         "identical": true
       },
       {
-        "match_id": "2026-11-29_Arsenal_Man City",
-        "date": "2026-11-29",
+        "match_id": "2026-12-03_Tottenham_Fulham",
+        "date": "2026-12-03",
         "n_features": 237,
         "identical": true
       }
