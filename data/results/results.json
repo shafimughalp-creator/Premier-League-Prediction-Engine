@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-04T07:10:05+00:00",
+  "updated_at": "2026-12-04T12:23:32+00:00",
   "results": {
     "2627:Arsenal:Chelsea": {
       "fixture_id": "2627:Arsenal:Chelsea",
@@ -2321,6 +2321,24 @@
       "status": "completed",
       "first_synced_at": "2026-12-04T07:10:05+00:00",
       "last_synced_at": "2026-12-04T07:10:05+00:00",
+      "corrections": []
+    },
+    "2627:Tottenham:Fulham": {
+      "fixture_id": "2627:Tottenham:Fulham",
+      "season_code": "2627",
+      "season": "2026/27",
+      "date": "2026-12-03",
+      "time": "20:00",
+      "home_team": "Tottenham",
+      "away_team": "Fulham",
+      "goals_home": 1,
+      "goals_away": 1,
+      "actual_outcome": "D",
+      "source": "user-verified",
+      "matchweek": 13,
+      "status": "completed",
+      "first_synced_at": "2026-12-04T12:23:32+00:00",
+      "last_synced_at": "2026-12-04T12:23:32+00:00",
       "corrections": []
     }
   }
