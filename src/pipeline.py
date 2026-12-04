@@ -87,6 +87,7 @@ def stage_refresh(state: dict, offline: bool = False) -> pd.DataFrame:
     else:
         _push_step(state, "refresh", "skipped", "offline mode")
     matches = processing.load_matches(refresh=False)
+    processing.build_standings(matches)
     _push_step(state, "process", "ok", f"{len(matches)} matches")
     return matches
 
@@ -237,6 +238,43 @@ def stage_predict(state: dict) -> dict:
     return payload
 
 
+def stage_results_evaluation(state: dict) -> dict:
+    """Sync official results from local raw feeds and rebuild evaluation/freshness.
+
+    Idempotent and uses cached/local raw files only (no network fetch). Keeps
+    results/evaluations/matchweeks/freshness aligned when the main pipeline runs.
+    """
+    from src.evaluation import evaluate as evaluation_mod
+    from src.results import sync as results_sync_mod
+
+    report = {"results_sync": None, "evaluation": None, "ok": True}
+    try:
+        results_report = results_sync_mod.sync(fetch=False)
+        report["results_sync"] = {k: results_report.get(k) for k in ("new", "updated", "unchanged", "corrections", "source_upgrades", "matchweek_filled", "total")}
+        _push_step(state, "results_sync", "ok", "new={new} updated={updated} corrections={corrections} total={total}".format(**results_report))
+    except Exception as exc:
+        report["ok"] = False
+        report["results_sync_error"] = f"{type(exc).__name__}: {exc}"
+        _push_step(state, "results_sync", "degraded", f"{type(exc).__name__}: {exc}")
+        log.warning("results sync stage failed: %s", exc)
+
+    try:
+        eval_report = evaluation_mod.run()
+        report["evaluation"] = {
+            "new": eval_report.get("evaluation", {}).get("new"),
+            "recomputed": eval_report.get("evaluation", {}).get("recomputed"),
+            "unchanged": eval_report.get("evaluation", {}).get("unchanged"),
+            "aggregates_changed": eval_report.get("aggregates", {}).get("changed"),
+        }
+        _push_step(state, "evaluation", "ok", f"new={report['evaluation']['new']} recomputed={report['evaluation']['recomputed']}")
+    except Exception as exc:
+        report["ok"] = False
+        report["evaluation_error"] = f"{type(exc).__name__}: {exc}"
+        _push_step(state, "evaluation", "degraded", f"{type(exc).__name__}: {exc}")
+        log.warning("evaluation stage failed: %s", exc)
+    return report
+
+
 # --------------------------------------------------------------------------
 # Entry point
 # --------------------------------------------------------------------------
@@ -266,6 +304,7 @@ def run(offline: bool = False, retrain: str = "auto", predict_only: bool = False
                 report = None
 
         payload = stage_predict(state)
+        stage_results_evaluation(state)
         meta = _model_state()
 
         state.update({

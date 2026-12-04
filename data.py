@@ -44,6 +44,7 @@ SYNC_STATE_JSON = ROOT / "data" / "fixtures" / "sync_state.json"
 FIXTURES_CSV = ROOT / "data" / "fixtures" / "upcoming.csv"
 PIPELINE_STATE_JSON = ROOT / "data" / "pipeline_state.json"
 SNAPSHOTS_JSON = ROOT / "data" / "predictions" / "snapshots.json"
+EVALUATIONS_JSON = ROOT / "data" / "evaluation" / "evaluations.json"
 
 SEASON_CODE = config.CURRENT_SEASON
 SEASON_LABEL = config.SEASONS[SEASON_CODE]
@@ -230,6 +231,55 @@ def _completed() -> list[dict]:
             "outcome": str(record.get("actual_outcome") or ""),
             "matchweek": record.get("matchweek"),
         }
+
+    # Enrich matchweek for matches that came from processed/matches.csv or
+    # older stores without matchweek metadata. Results page filters by
+    # matchweek, so leaving it None hides completed matches.
+    mw_lookup: dict[tuple[str, str, str], object] = {}
+
+    def _mw_put(sc: object, home: object, away: object, mw: object) -> None:
+        if mw is None or pd.isna(mw):
+            return
+        sc_s, home_s, away_s = str(sc or "").strip(), str(home or "").strip(), str(away or "").strip()
+        if sc_s and home_s and away_s:
+            mw_lookup[(sc_s, home_s, away_s)] = mw
+
+    if FIXTURES_CSV.exists():
+        try:
+            fx = pd.read_csv(FIXTURES_CSV, low_memory=False)
+        except Exception:
+            fx = pd.DataFrame()
+        for _, rec in fx.iterrows():
+            _mw_put(rec.get("season_code"), rec.get("home_team"), rec.get("away_team"), rec.get("matchweek"))
+
+    snap_store = _read_json(SNAPSHOTS_JSON, {})
+    for rec in (snap_store.get("snapshots") or {}).values():
+        if not isinstance(rec, dict):
+            continue
+        _mw_put(rec.get("season_code"), rec.get("home_team"), rec.get("away_team"), rec.get("matchweek"))
+        fid = str(rec.get("fixture_id") or "")
+        if fid.count(":") >= 2:
+            sc, home, away = fid.split(":", 2)
+            _mw_put(sc, home, away, rec.get("matchweek"))
+
+    eval_store = _read_json(EVALUATIONS_JSON, {})
+    for rec in (eval_store.get("evaluations") or {}).values():
+        if not isinstance(rec, dict):
+            continue
+        _mw_put(rec.get("season_code"), rec.get("home_team"), rec.get("away_team"), rec.get("matchweek"))
+
+    for rec in (store.get("results") or {}).values():
+        if isinstance(rec, dict):
+            _mw_put(rec.get("season_code"), rec.get("home_team"), rec.get("away_team"), rec.get("matchweek"))
+
+    for row in rows.values():
+        if row.get("matchweek") is not None:
+            continue
+        key = (str(row.get("season_code") or "").strip(), str(row.get("home") or "").strip(), str(row.get("away") or "").strip())
+        mw = mw_lookup.get(key)
+        if mw is not None:
+            row["matchweek"] = mw
+
     return sorted(rows.values(), key=lambda m: (m["date"], m["time"], m["home"]))
 
 
@@ -671,25 +721,33 @@ def build() -> dict:
         base["headToHead"] = meetings
         fixtures.append(base)
 
+    evaluations = _read_json(EVALUATIONS_JSON, {})
+    evaluation_map = evaluations.get("evaluations") or {}
     results_list = []
-    for m in current[-10:][::-1]:
+    for m in current:
         match_id = m.get("id") or m.get("match_id") or f"{m.get('date','')}_{m.get('home','')}_{m.get('away','')}"
-        pick = next((r.get("predicted") for r in predictions if str(r.get("match_id") or "") == str(match_id)), None)
+        eval_key = f"{SEASON_CODE}:{m.get('home','')}:{m.get('away','')}"
+        evaluation = evaluation_map.get(eval_key) or evaluation_map.get(str(match_id))
         actual = m.get("result") or m.get("outcome")
+        predicted = (evaluation or {}).get("predicted_outcome")
+        correct = (evaluation or {}).get("correct")
+        home_goals = m.get("home_goals", m.get("homeGoals"))
+        away_goals = m.get("away_goals", m.get("awayGoals"))
+        score = m.get("score") or (f"{home_goals}-{away_goals}" if home_goals is not None and away_goals is not None else None)
         results_list.append({
             "date": m.get("date"),
             "dateLabel": m.get("dateLabel") or m.get("date"),
             "home": m.get("home"),
             "away": m.get("away"),
-            "homeGoals": m.get("home_goals", m.get("homeGoals")),
-            "awayGoals": m.get("away_goals", m.get("awayGoals")),
-            "score": m.get("score"),
+            "homeGoals": home_goals,
+            "awayGoals": away_goals,
+            "score": score,
             "actual": actual,
             "outcome": actual,
-            "predicted": pick,
-            "pick": pick,
-            "correct": pick == actual if pick else None,
-            "matchweek": m.get("matchweek"),
+            "predicted": predicted,
+            "pick": predicted,
+            "correct": correct,
+            "matchweek": (evaluation or {}).get("matchweek") if (evaluation or {}).get("matchweek") is not None else m.get("matchweek"),
         })
 
     # Authoritative matchweek from selected upcoming fixtures (not predictions).

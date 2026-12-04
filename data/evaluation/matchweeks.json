@@ -1,5 +1,5 @@
 {
-  "at": "2026-11-30T07:07:10+00:00",
+  "at": "2026-12-04T07:10:22+00:00",
   "seasons": {
     "2627": {
       "matchweeks": {
@@ -162,15 +162,15 @@
         "13": {
           "matchweek": 13,
           "scheduled": 10,
-          "completed": 0,
-          "evaluated": 0,
-          "correct": 0,
-          "incorrect": 0,
-          "pending": 10,
+          "completed": 9,
+          "evaluated": 9,
+          "correct": 6,
+          "incorrect": 3,
+          "pending": 1,
           "cancelled": 0,
           "missing_prediction": 0,
-          "accuracy": null,
-          "coverage": null
+          "accuracy": 66.67,
+          "coverage": 100.0
         },
         "14": {
           "matchweek": 14,
@@ -501,14 +501,14 @@
       "season": {
         "matchweeks": 38,
         "scheduled": 380,
-        "completed": 120,
-        "evaluated": 20,
-        "correct": 9,
-        "incorrect": 11,
-        "pending": 260,
+        "completed": 129,
+        "evaluated": 29,
+        "correct": 15,
+        "incorrect": 14,
+        "pending": 251,
         "cancelled": 0,
         "missing_prediction": 100,
-        "accuracy": 45.0
+        "accuracy": 51.72
       }
     }
   }
