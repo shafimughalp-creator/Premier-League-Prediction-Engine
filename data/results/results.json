@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-06T07:50:10+00:00",
+  "updated_at": "2026-12-06T16:34:37+00:00",
   "results": {
     "2627:Arsenal:Chelsea": {
       "fixture_id": "2627:Arsenal:Chelsea",
@@ -2465,6 +2465,42 @@
       "status": "completed",
       "first_synced_at": "2026-12-06T07:50:10+00:00",
       "last_synced_at": "2026-12-06T07:50:10+00:00",
+      "corrections": []
+    },
+    "2627:Everton:Fulham": {
+      "fixture_id": "2627:Everton:Fulham",
+      "season_code": "2627",
+      "season": "2026/27",
+      "date": "2026-12-06",
+      "time": "14:00",
+      "home_team": "Everton",
+      "away_team": "Fulham",
+      "goals_home": 2,
+      "goals_away": 2,
+      "actual_outcome": "D",
+      "source": "espn",
+      "matchweek": 14,
+      "status": "completed",
+      "first_synced_at": "2026-12-06T16:34:37+00:00",
+      "last_synced_at": "2026-12-06T16:34:37+00:00",
+      "corrections": []
+    },
+    "2627:Newcastle:Sunderland": {
+      "fixture_id": "2627:Newcastle:Sunderland",
+      "season_code": "2627",
+      "season": "2026/27",
+      "date": "2026-12-06",
+      "time": "14:00",
+      "home_team": "Newcastle",
+      "away_team": "Sunderland",
+      "goals_home": 0,
+      "goals_away": 1,
+      "actual_outcome": "A",
+      "source": "espn",
+      "matchweek": 14,
+      "status": "completed",
+      "first_synced_at": "2026-12-06T16:34:37+00:00",
+      "last_synced_at": "2026-12-06T16:34:37+00:00",
       "corrections": []
     }
   }
