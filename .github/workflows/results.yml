@@ -32,9 +32,11 @@ on:
         default: "manual catch-up after a delayed or missed scheduled run"
         type: string
 
-# Commits result/evaluation stores back to the repository.
+# Commits result/evaluation stores back to the repository and dispatches the
+# prediction refresh when new results actually landed.
 permissions:
   contents: write
+  actions: write
 
 # Serialised with sync-fixtures and update so the three never push at once.
 concurrency:
@@ -120,6 +122,7 @@ jobs:
           PY
 
       - name: Commit result and evaluation stores
+        id: commit
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -132,3 +135,14 @@ jobs:
           fi
           git commit -m "chore(results): sync final results and evaluation [skip ci]"
           git push origin "HEAD:${GITHUB_REF_NAME}"
+
+      - name: Trigger prediction refresh for the new matchweek
+        # New final results move the active matchweek forward. Dispatch the
+        # prediction workflow immediately instead of waiting for the next
+        # daily cron slot, so the dashboard never sits on "prediction pending".
+        if: steps.commit.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "New results committed; dispatching update.yml for the next matchweek."
+          gh workflow run update.yml --repo "${{ github.repository }}" --ref main
