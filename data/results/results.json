@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-06T20:44:15+00:00",
+  "updated_at": "2026-12-08T02:19:06+00:00",
   "results": {
     "2627:Arsenal:Chelsea": {
       "fixture_id": "2627:Arsenal:Chelsea",
@@ -2352,11 +2352,11 @@
       "goals_home": 3,
       "goals_away": 0,
       "actual_outcome": "H",
-      "source": "espn",
+      "source": "football-data",
       "matchweek": 14,
       "status": "completed",
       "first_synced_at": "2026-12-05T16:34:09+00:00",
-      "last_synced_at": "2026-12-05T16:34:09+00:00",
+      "last_synced_at": "2026-12-08T02:19:06+00:00",
       "corrections": []
     },
     "2627:Aston Villa:Crystal Palace": {
@@ -2370,11 +2370,11 @@
       "goals_home": 3,
       "goals_away": 3,
       "actual_outcome": "D",
-      "source": "espn",
+      "source": "football-data",
       "matchweek": 14,
       "status": "completed",
       "first_synced_at": "2026-12-05T20:42:19+00:00",
-      "last_synced_at": "2026-12-05T20:42:19+00:00",
+      "last_synced_at": "2026-12-08T02:19:06+00:00",
       "corrections": []
     },
     "2627:Bournemouth:Hull": {
@@ -2388,11 +2388,11 @@
       "goals_home": 0,
       "goals_away": 2,
       "actual_outcome": "A",
-      "source": "espn",
+      "source": "football-data",
       "matchweek": 14,
       "status": "completed",
       "first_synced_at": "2026-12-05T20:42:19+00:00",
-      "last_synced_at": "2026-12-05T20:42:19+00:00",
+      "last_synced_at": "2026-12-08T02:19:06+00:00",
       "corrections": []
     },
     "2627:Leeds:Ipswich": {
@@ -2406,11 +2406,11 @@
       "goals_home": 2,
       "goals_away": 1,
       "actual_outcome": "H",
-      "source": "espn",
+      "source": "football-data",
       "matchweek": 14,
       "status": "completed",
       "first_synced_at": "2026-12-05T20:42:19+00:00",
-      "last_synced_at": "2026-12-05T20:42:19+00:00",
+      "last_synced_at": "2026-12-08T02:19:06+00:00",
       "corrections": []
     },
     "2627:Man United:Coventry": {
@@ -2424,11 +2424,11 @@
       "goals_home": 3,
       "goals_away": 1,
       "actual_outcome": "H",
-      "source": "espn",
+      "source": "football-data",
       "matchweek": 14,
       "status": "completed",
       "first_synced_at": "2026-12-05T20:42:19+00:00",
-      "last_synced_at": "2026-12-05T20:42:19+00:00",
+      "last_synced_at": "2026-12-08T02:19:06+00:00",
       "corrections": []
     },
     "2627:Nott'm Forest:Brighton": {
@@ -2442,11 +2442,11 @@
       "goals_home": 0,
       "goals_away": 0,
       "actual_outcome": "D",
-      "source": "espn",
+      "source": "football-data",
       "matchweek": 14,
       "status": "completed",
       "first_synced_at": "2026-12-05T20:42:19+00:00",
-      "last_synced_at": "2026-12-05T20:42:19+00:00",
+      "last_synced_at": "2026-12-08T02:19:06+00:00",
       "corrections": []
     },
     "2627:Brentford:Man City": {
@@ -2460,11 +2460,11 @@
       "goals_home": 1,
       "goals_away": 1,
       "actual_outcome": "D",
-      "source": "espn",
+      "source": "football-data",
       "matchweek": 14,
       "status": "completed",
       "first_synced_at": "2026-12-06T07:50:10+00:00",
-      "last_synced_at": "2026-12-06T07:50:10+00:00",
+      "last_synced_at": "2026-12-08T02:19:06+00:00",
       "corrections": []
     },
     "2627:Everton:Fulham": {
@@ -2478,11 +2478,11 @@
       "goals_home": 2,
       "goals_away": 2,
       "actual_outcome": "D",
-      "source": "espn",
+      "source": "football-data",
       "matchweek": 14,
       "status": "completed",
       "first_synced_at": "2026-12-06T16:34:37+00:00",
-      "last_synced_at": "2026-12-06T16:34:37+00:00",
+      "last_synced_at": "2026-12-08T02:19:06+00:00",
       "corrections": []
     },
     "2627:Newcastle:Sunderland": {
@@ -2496,11 +2496,11 @@
       "goals_home": 0,
       "goals_away": 1,
       "actual_outcome": "A",
-      "source": "espn",
+      "source": "football-data",
       "matchweek": 14,
       "status": "completed",
       "first_synced_at": "2026-12-06T16:34:37+00:00",
-      "last_synced_at": "2026-12-06T16:34:37+00:00",
+      "last_synced_at": "2026-12-08T02:19:06+00:00",
       "corrections": []
     },
     "2627:Tottenham:Arsenal": {
@@ -2514,11 +2514,11 @@
       "goals_home": 1,
       "goals_away": 1,
       "actual_outcome": "D",
-      "source": "espn",
+      "source": "football-data",
       "matchweek": 14,
       "status": "completed",
       "first_synced_at": "2026-12-06T20:44:15+00:00",
-      "last_synced_at": "2026-12-06T20:44:15+00:00",
+      "last_synced_at": "2026-12-08T02:19:06+00:00",
       "corrections": []
     }
   }
