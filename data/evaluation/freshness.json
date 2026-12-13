@@ -1,12 +1,12 @@
 {
-  "updated_at": "2026-12-13T04:41:46+00:00",
+  "updated_at": "2026-12-13T21:24:51+00:00",
   "fixtures": {
-    "last_sync_at": "2026-12-12T23:21:03+00:00",
+    "last_sync_at": "2026-12-13T13:17:30+00:00",
     "status": "ok"
   },
   "predictions": {
     "last_run": "2026-12-11T23:20:55+00:00",
-    "snapshots_updated_at": "2026-12-12T23:19:44+00:00",
+    "snapshots_updated_at": "2026-12-13T21:24:51+00:00",
     "snapshots": 50
   },
   "results": {
