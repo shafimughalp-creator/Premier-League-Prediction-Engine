@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-13T21:57:22+00:00",
+  "updated_at": "2026-12-15T01:27:37+00:00",
   "snapshots": {
     "2627:Aston Villa:Sunderland": {
       "fixture_id": "2627:Aston Villa:Sunderland",
@@ -1732,8 +1732,8 @@
       "away_team": "Tottenham",
       "kickoff_at": "2026-12-14T20:00:00+00:00",
       "created_at": "2026-12-07T15:59:03+00:00",
-      "updated_at": "2026-12-08T18:12:46+00:00",
-      "status": "pre_match",
+      "updated_at": "2026-12-15T01:27:37+00:00",
+      "status": "completed",
       "locked_at_creation": false,
       "eligible": {
         "prob_home": 0.3797897550555159,

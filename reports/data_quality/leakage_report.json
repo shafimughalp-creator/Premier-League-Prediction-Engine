@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-13T21:24:52+00:00",
+  "generated_at": "2026-12-15T01:27:38+00:00",
   "integrity": {
     "ok": true,
     "checks": {
@@ -14,10 +14,10 @@
       "team_names_canonical": true
     },
     "issues": [],
-    "n_matches": 4700,
+    "n_matches": 4710,
     "n_teams": 36,
     "first_date": "2014-08-16",
-    "last_date": "2026-12-06"
+    "last_date": "2026-12-14"
   },
   "own_result": {
     "test": "own_result_independence",
@@ -30,14 +30,14 @@
         "identical": true
       },
       {
-        "match_id": "2020-11-07_Everton_Man United",
-        "date": "2020-11-07",
+        "match_id": "2020-11-08_Leicester_Wolves",
+        "date": "2020-11-08",
         "n_features": 237,
         "identical": true
       },
       {
-        "match_id": "2026-12-06_Tottenham_Arsenal",
-        "date": "2026-12-06",
+        "match_id": "2026-12-14_Hull_Tottenham",
+        "date": "2026-12-14",
         "n_features": 237,
         "identical": true
       }
