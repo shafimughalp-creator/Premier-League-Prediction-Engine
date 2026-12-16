@@ -1,57 +1,57 @@
 {
-  "last_run": "2026-12-16T02:15:07+00:00",
+  "last_run": "2026-12-16T17:07:01+00:00",
   "status": "ok",
   "steps": [
     {
-      "at": "2026-12-16T02:15:10+00:00",
+      "at": "2026-12-16T17:07:05+00:00",
       "step": "refresh",
       "status": "ok",
       "detail": "seasons={'2526': 'downloaded', '2627': 'downloaded'} fixtures=downloaded"
     },
     {
-      "at": "2026-12-16T02:15:21+00:00",
+      "at": "2026-12-16T17:07:19+00:00",
       "step": "process",
       "status": "ok",
       "detail": "4710 matches"
     },
     {
-      "at": "2026-12-16T02:15:21+00:00",
+      "at": "2026-12-16T17:07:19+00:00",
       "step": "validate",
       "status": "ok",
       "detail": "odds=100% shots=100%"
     },
     {
-      "at": "2026-12-16T02:15:21+00:00",
+      "at": "2026-12-16T17:07:19+00:00",
       "step": "fixtures",
       "status": "ok",
       "detail": "new=0 updated=0 postponed=0 cancelled=0 rejected=0 upcoming=10 using committed store (read-only)"
     },
     {
-      "at": "2026-12-16T02:15:21+00:00",
+      "at": "2026-12-16T17:07:19+00:00",
       "step": "train",
       "status": "skipped",
       "detail": "retraining disabled"
     },
     {
-      "at": "2026-12-16T02:15:33+00:00",
+      "at": "2026-12-16T17:07:26+00:00",
       "step": "predict",
       "status": "ok",
       "detail": "10 fixtures, model epl-20261113-1478e7d5"
     },
     {
-      "at": "2026-12-16T02:15:33+00:00",
+      "at": "2026-12-16T17:07:26+00:00",
       "step": "snapshots",
       "status": "ok",
-      "detail": "created=10 revised=0 unchanged=0 locked=0 missing=0 invalid=0"
+      "detail": "created=0 revised=0 unchanged=10 locked=0 missing=0 invalid=0"
     },
     {
-      "at": "2026-12-16T02:15:33+00:00",
+      "at": "2026-12-16T17:07:26+00:00",
       "step": "results_sync",
       "status": "ok",
       "detail": "new=0 updated=0 corrections=0 total=150"
     },
     {
-      "at": "2026-12-16T02:15:33+00:00",
+      "at": "2026-12-16T17:07:27+00:00",
       "step": "evaluation",
       "status": "ok",
       "detail": "new=0 recomputed=0"
@@ -76,7 +76,7 @@
   },
   "error": null,
   "traceback": null,
-  "last_success": "2026-12-16T02:15:34+00:00",
+  "last_success": "2026-12-16T17:07:27+00:00",
   "n_matches": 4710,
   "data_cutoff": "2026-12-14",
   "n_fixtures": 10,
@@ -84,7 +84,7 @@
   "model_type": "ensemble:random_forest+lgbm_regularised+lgbm_deep+lgbm_shallow",
   "test_accuracy": 0.5184210526315789,
   "retrained": false,
-  "duration_seconds": 26.5,
+  "duration_seconds": 25.6,
   "fixture_sync": {
     "status": "ok",
     "sources": {
@@ -94,7 +94,7 @@
         "role": "primary",
         "provider": "football-data-org",
         "url": "https://api.football-data.org/v4/competitions/PL/matches?season=2026",
-        "fetched_at": "2026-12-15T10:00:18+00:00",
+        "fetched_at": "2026-12-16T17:05:56+00:00",
         "completeness": {
           "payload_match_count": 380,
           "result_set": {
@@ -160,13 +160,13 @@
     "store_rows": 230,
     "upcoming_rows": 10,
     "store_changed": false,
-    "last_successful_sync": "2026-12-15T10:00:18+00:00",
+    "last_successful_sync": "2026-12-16T17:05:57+00:00",
     "read_only": true
   },
   "snapshots": {
-    "created": 10,
+    "created": 0,
     "revised": 0,
-    "unchanged": 0,
+    "unchanged": 10,
     "locked": 0,
     "missing": 0,
     "invalid": 0,
@@ -174,5 +174,5 @@
     "status_updates": 0,
     "total": 60
   },
-  "last_data_refresh": "2026-12-16T02:15:10+00:00"
+  "last_data_refresh": "2026-12-16T17:07:05+00:00"
 }
