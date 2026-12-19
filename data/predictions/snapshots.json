@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-18T12:36:00+00:00",
+  "updated_at": "2026-12-19T21:29:58+00:00",
   "snapshots": {
     "2627:Aston Villa:Sunderland": {
       "fixture_id": "2627:Aston Villa:Sunderland",
@@ -1947,8 +1947,8 @@
       "away_team": "Coventry",
       "kickoff_at": "2026-12-19T15:00:00+00:00",
       "created_at": "2026-12-16T02:15:33+00:00",
-      "updated_at": "2026-12-16T02:15:33+00:00",
-      "status": "pre_match",
+      "updated_at": "2026-12-19T21:29:58+00:00",
+      "status": "completed",
       "locked_at_creation": false,
       "eligible": {
         "prob_home": 0.6779368018867173,
@@ -1972,8 +1972,8 @@
       "away_team": "Newcastle",
       "kickoff_at": "2026-12-19T12:30:00+00:00",
       "created_at": "2026-12-16T02:15:33+00:00",
-      "updated_at": "2026-12-16T02:15:33+00:00",
-      "status": "pre_match",
+      "updated_at": "2026-12-19T21:29:58+00:00",
+      "status": "completed",
       "locked_at_creation": false,
       "eligible": {
         "prob_home": 0.5349481840877621,
@@ -2047,8 +2047,8 @@
       "away_team": "Fulham",
       "kickoff_at": "2026-12-19T15:00:00+00:00",
       "created_at": "2026-12-16T02:15:33+00:00",
-      "updated_at": "2026-12-16T02:15:33+00:00",
-      "status": "pre_match",
+      "updated_at": "2026-12-19T21:29:58+00:00",
+      "status": "completed",
       "locked_at_creation": false,
       "eligible": {
         "prob_home": 0.47917023993941305,
@@ -2072,8 +2072,8 @@
       "away_team": "Tottenham",
       "kickoff_at": "2026-12-19T17:30:00+00:00",
       "created_at": "2026-12-16T02:15:33+00:00",
-      "updated_at": "2026-12-16T02:15:33+00:00",
-      "status": "pre_match",
+      "updated_at": "2026-12-19T21:29:58+00:00",
+      "status": "completed",
       "locked_at_creation": false,
       "eligible": {
         "prob_home": 0.525214824325925,
@@ -2097,8 +2097,8 @@
       "away_team": "Hull",
       "kickoff_at": "2026-12-19T15:00:00+00:00",
       "created_at": "2026-12-16T02:15:33+00:00",
-      "updated_at": "2026-12-16T02:15:33+00:00",
-      "status": "pre_match",
+      "updated_at": "2026-12-19T21:29:58+00:00",
+      "status": "completed",
       "locked_at_creation": false,
       "eligible": {
         "prob_home": 0.7382381686031748,
