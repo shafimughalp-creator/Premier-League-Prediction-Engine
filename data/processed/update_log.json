@@ -359,5 +359,15 @@
     },
     "fixtures": "downloaded",
     "openfootball": "downloaded"
+  },
+  {
+    "started_at": "2026-12-25T13:37:54+00:00",
+    "finished_at": "2026-12-25T13:37:58+00:00",
+    "seasons": {
+      "2526": "downloaded",
+      "2627": "downloaded"
+    },
+    "fixtures": "downloaded",
+    "openfootball": "downloaded"
   }
 ]
