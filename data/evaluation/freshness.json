@@ -1,7 +1,7 @@
 {
-  "updated_at": "2026-12-28T22:43:49+00:00",
+  "updated_at": "2026-12-29T07:25:22+00:00",
   "fixtures": {
-    "last_sync_at": "2026-12-28T18:08:01+00:00",
+    "last_sync_at": "2026-12-29T01:48:19+00:00",
     "status": "ok"
   },
   "predictions": {
@@ -10,7 +10,7 @@
     "snapshots": 80
   },
   "results": {
-    "last_sync_at": "2026-12-27T22:28:45+00:00",
+    "last_sync_at": "2026-12-29T07:25:22+00:00",
     "completed": 170
   },
   "evaluation": {
