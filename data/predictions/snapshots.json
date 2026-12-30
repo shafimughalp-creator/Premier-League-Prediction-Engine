@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-28T16:28:13+00:00",
+  "updated_at": "2026-12-30T06:51:15+00:00",
   "snapshots": {
     "2627:Aston Villa:Sunderland": {
       "fixture_id": "2627:Aston Villa:Sunderland",
@@ -2497,8 +2497,8 @@
       "away_team": "Man City",
       "kickoff_at": "2026-12-29T20:15:00+00:00",
       "created_at": "2026-12-28T16:28:13+00:00",
-      "updated_at": "2026-12-28T16:28:13+00:00",
-      "status": "pre_match",
+      "updated_at": "2026-12-30T06:51:15+00:00",
+      "status": "completed",
       "locked_at_creation": false,
       "eligible": {
         "prob_home": 0.20682281080854906,
@@ -2547,8 +2547,8 @@
       "away_team": "Leeds",
       "kickoff_at": "2026-12-29T19:30:00+00:00",
       "created_at": "2026-12-28T16:28:13+00:00",
-      "updated_at": "2026-12-28T16:28:13+00:00",
-      "status": "pre_match",
+      "updated_at": "2026-12-30T06:51:15+00:00",
+      "status": "completed",
       "locked_at_creation": false,
       "eligible": {
         "prob_home": 0.37647862959166745,
@@ -2647,8 +2647,8 @@
       "away_team": "Brighton",
       "kickoff_at": "2026-12-29T19:30:00+00:00",
       "created_at": "2026-12-28T16:28:13+00:00",
-      "updated_at": "2026-12-28T16:28:13+00:00",
-      "status": "pre_match",
+      "updated_at": "2026-12-30T06:51:15+00:00",
+      "status": "completed",
       "locked_at_creation": false,
       "eligible": {
         "prob_home": 0.297918024566265,
