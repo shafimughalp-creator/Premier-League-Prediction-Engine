@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-30T14:11:50+00:00",
+  "generated_at": "2026-12-31T14:24:43+00:00",
   "integrity": {
     "ok": true,
     "checks": {
@@ -14,10 +14,10 @@
       "team_names_canonical": true
     },
     "issues": [],
-    "n_matches": 4730,
+    "n_matches": 4740,
     "n_teams": 36,
     "first_date": "2014-08-16",
-    "last_date": "2026-12-27"
+    "last_date": "2026-12-30"
   },
   "own_result": {
     "test": "own_result_independence",
@@ -30,14 +30,14 @@
         "identical": true
       },
       {
-        "match_id": "2020-11-22_Liverpool_Leicester",
-        "date": "2020-11-22",
+        "match_id": "2020-11-28_Man City_Burnley",
+        "date": "2020-11-28",
         "n_features": 237,
         "identical": true
       },
       {
-        "match_id": "2026-12-27_Crystal Palace_Arsenal",
-        "date": "2026-12-27",
+        "match_id": "2026-12-30_Ipswich_Chelsea",
+        "date": "2026-12-30",
         "n_features": 237,
         "identical": true
       }
