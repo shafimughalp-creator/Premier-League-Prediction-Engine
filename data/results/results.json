@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-31T14:24:42+00:00",
+  "updated_at": "2027-01-02T06:47:49+00:00",
   "results": {
     "2627:Arsenal:Chelsea": {
       "fixture_id": "2627:Arsenal:Chelsea",
@@ -3239,6 +3239,24 @@
       "status": "completed",
       "first_synced_at": "2026-12-31T06:51:58+00:00",
       "last_synced_at": "2026-12-31T14:24:42+00:00",
+      "corrections": []
+    },
+    "2627:Leeds:Everton": {
+      "fixture_id": "2627:Leeds:Everton",
+      "season_code": "2627",
+      "season": "2026/27",
+      "date": "2027-01-01",
+      "time": "20:00",
+      "home_team": "Leeds",
+      "away_team": "Everton",
+      "goals_home": 3,
+      "goals_away": 1,
+      "actual_outcome": "H",
+      "source": "espn",
+      "matchweek": 19,
+      "status": "completed",
+      "first_synced_at": "2027-01-02T06:47:49+00:00",
+      "last_synced_at": "2027-01-02T06:47:49+00:00",
       "corrections": []
     }
   }
